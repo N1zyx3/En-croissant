@@ -1,0 +1,141 @@
+import { makeUci } from "chessops";
+import { useAtom } from "jotai";
+import { useContext, useEffect } from "react";
+import {
+  followLiveFamily,
+  livePollIntervalFamily,
+  liveRefreshFamily,
+  liveStatusFamily,
+} from "@/state/atoms";
+import { parsePGN } from "@/utils/chess";
+import { getRoundGames, getTvChannels, getTvGamePgn } from "@/utils/live/lichess";
+import { isPrefix } from "@/utils/misc";
+import type { Tab } from "@/utils/tabs";
+import type { TreeNode } from "@/utils/treeReducer";
+import { TreeStateContext } from "../common/TreeStateContext";
+
+type MainlineNode = { node: TreeNode; uci: string };
+
+function getMainlineNodes(root: TreeNode): MainlineNode[] {
+  const nodes: MainlineNode[] = [];
+  let node = root;
+  while (node.children.length > 0) {
+    node = node.children[0];
+    if (node.move) {
+      nodes.push({ node, uci: makeUci(node.move) });
+    }
+  }
+  return nodes;
+}
+
+async function getLivePgn(tab: Tab): Promise<string> {
+  const source = tab.liveSource;
+  if (!source) {
+    throw new Error("This tab has no live source");
+  }
+
+  if (source.kind === "lichess-tv") {
+    let gameId = source.gameId;
+    if (!gameId) {
+      const channels = await getTvChannels();
+      gameId = channels.find((channel) => channel.channel === source.channel)?.gameId;
+    }
+    if (!gameId) {
+      throw new Error("Could not find a running game for this channel");
+    }
+    return getTvGamePgn(gameId);
+  }
+
+  if (source.kind === "lichess-broadcast") {
+    const games = await getRoundGames(source.roundId);
+    const game = games.find((entry) => entry.headers.GameURL === source.gameUrl) ?? games[0];
+    if (!game) {
+      throw new Error("Could not find this game in the round");
+    }
+    return game.pgn;
+  }
+
+  throw new Error("Chess.com live games are not supported yet");
+}
+
+function LiveSync({ tab }: { tab: Tab }) {
+  const store = useContext(TreeStateContext)!;
+  const [followLive] = useAtom(followLiveFamily(tab.value));
+  const [pollInterval] = useAtom(livePollIntervalFamily(tab.value));
+  const [refreshNonce] = useAtom(liveRefreshFamily(tab.value));
+  const [, setStatus] = useAtom(liveStatusFamily(tab.value));
+
+  const sourceKey = JSON.stringify(tab.liveSource ?? null);
+
+  useEffect(() => {
+    if (!tab.liveSource) {
+      setStatus({ status: "error", message: "This tab has no live source" });
+      return;
+    }
+
+    let cancelled = false;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    async function poll() {
+      if (cancelled || stopped) return;
+
+      try {
+        const pgn = await getLivePgn(tab);
+        if (cancelled || stopped) return;
+
+        const remoteTree = await parsePGN(pgn);
+        if (cancelled || stopped) return;
+
+        const localNodes = getMainlineNodes(store.getState().root);
+        const remoteNodes = getMainlineNodes(remoteTree.root);
+
+        const localUci = localNodes.map((entry) => entry.uci);
+        const remoteUci = remoteNodes.map((entry) => entry.uci);
+
+        if (remoteUci.length >= localUci.length && isPrefix(localUci, remoteUci)) {
+          for (const entry of remoteNodes.slice(localUci.length)) {
+            store.getState().appendMove({
+              payload: entry.node.move!,
+              clock: entry.node.clock !== undefined ? entry.node.clock * 1000 : undefined,
+              changePosition: followLive,
+            });
+          }
+        }
+
+        const finished = remoteTree.headers.result !== "*";
+        if (finished) {
+          store.getState().setResult(remoteTree.headers.result);
+        }
+
+        setStatus({
+          status: finished ? "finished" : "live",
+          updatedAt: Date.now(),
+        });
+
+        if (finished) {
+          stopped = true;
+        }
+      } catch (error) {
+        if (cancelled) return;
+        const message = error instanceof Error ? error.message : "Failed to refresh live game";
+        setStatus({ status: "error", message });
+      } finally {
+        if (!cancelled && !stopped) {
+          timer = setTimeout(poll, pollInterval);
+        }
+      }
+    }
+
+    poll();
+
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [sourceKey, refreshNonce, pollInterval, followLive, store, tab, setStatus]);
+
+  return null;
+}
+
+export default LiveSync;

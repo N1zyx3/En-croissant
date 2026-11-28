@@ -1,0 +1,427 @@
+import {
+  Accordion,
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Group,
+  Loader,
+  ScrollArea,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+  Title,
+} from "@mantine/core";
+import {
+  IconAlertCircle,
+  IconBroadcast,
+  IconPlayerPlay,
+  IconRefresh,
+  IconSearch,
+} from "@tabler/icons-react";
+import { useNavigate } from "@tanstack/react-router";
+import { useAtom, useSetAtom } from "jotai";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { activeTabAtom, tabsAtom } from "@/state/atoms";
+import {
+  type ActiveBroadcast,
+  getActiveBroadcasts,
+  getRoundGames,
+  getTvChannels,
+  getTvGamePgn,
+  type RoundGame,
+  type TvChannel,
+} from "@/utils/live/lichess";
+import { getGameTitle, splitPgnGames } from "@/utils/live/splitPgn";
+import { createTab, type LiveSource } from "@/utils/tabs";
+import classes from "./LivePage.module.css";
+
+const CHANNEL_ORDER = [
+  "best",
+  "bullet",
+  "blitz",
+  "rapid",
+  "classical",
+  "ultraBullet",
+  "chess960",
+  "crazyhouse",
+  "antichess",
+  "atomic",
+  "horde",
+  "kingOfTheHill",
+  "racingKings",
+  "threeCheck",
+  "computer",
+  "bot",
+];
+
+function LivePage() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [, setTabs] = useAtom(tabsAtom);
+  const setActiveTab = useSetAtom(activeTabAtom);
+
+  const [channels, setChannels] = useState<TvChannel[]>([]);
+  const [broadcasts, setBroadcasts] = useState<ActiveBroadcast[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [lastUpdated, setLastUpdated] = useState<number | null>(null);
+
+  const [search, setSearch] = useState("");
+  const [tier, setTier] = useState<string | null>("3");
+  const [openRound, setOpenRound] = useState<string | null>(null);
+  const [roundGames, setRoundGames] = useState<Record<string, RoundGame[]>>({});
+  const [roundLoading, setRoundLoading] = useState<Record<string, boolean>>({});
+  const [roundErrors, setRoundErrors] = useState<Record<string, string>>({});
+  const [openingGame, setOpeningGame] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const [tvResult, broadcastResult] = await Promise.allSettled([
+      getTvChannels(),
+      getActiveBroadcasts(),
+    ]);
+
+    if (tvResult.status === "fulfilled") {
+      setChannels(tvResult.value);
+    }
+    if (broadcastResult.status === "fulfilled") {
+      setBroadcasts(broadcastResult.value);
+    }
+
+    const failures = [tvResult, broadcastResult].filter((result) => result.status === "rejected");
+    if (failures.length > 0) {
+      const reason = failures[0].status === "rejected" ? failures[0].reason : null;
+      setError(reason instanceof Error ? reason.message : t("Live.Error.Load"));
+    } else {
+      setError(null);
+    }
+
+    setLastUpdated(Date.now());
+    setLoading(false);
+  }, [t]);
+
+  useEffect(() => {
+    load();
+    const interval = setInterval(load, 30000);
+    return () => clearInterval(interval);
+  }, [load]);
+
+  const sortedChannels = useMemo(() => {
+    return [...channels].sort((a, b) => {
+      const aIndex = CHANNEL_ORDER.indexOf(a.channel);
+      const bIndex = CHANNEL_ORDER.indexOf(b.channel);
+      if (aIndex === -1 && bIndex === -1) return a.channel.localeCompare(b.channel);
+      if (aIndex === -1) return 1;
+      if (bIndex === -1) return -1;
+      return aIndex - bIndex;
+    });
+  }, [channels]);
+
+  const filteredBroadcasts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    const minimumTier = tier === "all" ? null : Number(tier);
+    return broadcasts.filter((entry) => {
+      if (minimumTier !== null && (entry.tour.tier ?? 0) < minimumTier) {
+        return false;
+      }
+      if (!query) return true;
+      return (
+        entry.tour.name.toLowerCase().includes(query) ||
+        entry.round.name.toLowerCase().includes(query)
+      );
+    });
+  }, [broadcasts, search, tier]);
+
+  const loadRound = useCallback(
+    async (roundId: string) => {
+      if (roundGames[roundId] || roundLoading[roundId]) return;
+      setRoundLoading((previous) => ({ ...previous, [roundId]: true }));
+      try {
+        const games = await getRoundGames(roundId);
+        setRoundGames((previous) => ({ ...previous, [roundId]: games }));
+        setRoundErrors((previous) => {
+          const next = { ...previous };
+          delete next[roundId];
+          return next;
+        });
+      } catch (roundError) {
+        setRoundErrors((previous) => ({
+          ...previous,
+          [roundId]: roundError instanceof Error ? roundError.message : t("Live.Error.Load"),
+        }));
+      } finally {
+        setRoundLoading((previous) => ({ ...previous, [roundId]: false }));
+      }
+    },
+    [roundGames, roundLoading, t],
+  );
+
+  const openLiveTab = useCallback(
+    async (name: string, pgn: string, liveSource: LiveSource) => {
+      setOpeningGame(name);
+      try {
+        await createTab({
+          tab: { name, type: "live", liveSource },
+          setTabs,
+          setActiveTab,
+          pgn,
+        });
+        navigate({ to: "/" });
+      } catch (openError) {
+        setError(openError instanceof Error ? openError.message : t("Live.Error.Load"));
+      } finally {
+        setOpeningGame(null);
+      }
+    },
+    [navigate, setActiveTab, setTabs, t],
+  );
+
+  const watchChannel = useCallback(
+    async (channel: TvChannel) => {
+      setOpeningGame(channel.channel);
+      try {
+        const pgn = await getTvGamePgn(channel.gameId);
+        const headers = splitPgnGames(pgn)[0]?.headers ?? {};
+        await openLiveTab(getGameTitle(headers), pgn, {
+          kind: "lichess-tv",
+          channel: channel.channel,
+          gameId: channel.gameId,
+        });
+      } catch (watchError) {
+        setError(watchError instanceof Error ? watchError.message : t("Live.Error.Load"));
+      } finally {
+        setOpeningGame(null);
+      }
+    },
+    [openLiveTab, t],
+  );
+
+  const watchRoundGame = useCallback(
+    async (entry: ActiveBroadcast, game: RoundGame) => {
+      const gameUrl = game.headers.GameURL || game.headers.Site || undefined;
+      await openLiveTab(getGameTitle(game.headers), game.pgn, {
+        kind: "lichess-broadcast",
+        tourId: entry.tour.id,
+        roundId: entry.round.id,
+        gameUrl,
+      });
+    },
+    [openLiveTab],
+  );
+
+  return (
+    <ScrollArea className={classes.page} offsetScrollbars>
+      <Stack p="md" gap="lg" className={classes.scroll}>
+        <Group justify="space-between" align="flex-end">
+          <div>
+            <Title order={2}>{t("Live.Title")}</Title>
+            <Text size="sm" c="dimmed">
+              {t("Live.Description")}
+            </Text>
+          </div>
+          <Group gap="xs">
+            {lastUpdated && (
+              <Text size="xs" c="dimmed">
+                {new Date(lastUpdated).toLocaleTimeString()}
+              </Text>
+            )}
+            <Button
+              variant="default"
+              leftSection={<IconRefresh size="1rem" />}
+              onClick={load}
+              loading={loading}
+            >
+              {t("Live.Refresh")}
+            </Button>
+          </Group>
+        </Group>
+
+        {error && (
+          <Alert color="red" icon={<IconAlertCircle size="1rem" />} title={t("Live.Error.Load")}>
+            {error}
+          </Alert>
+        )}
+
+        <Stack gap="sm">
+          <Group gap="xs">
+            <IconBroadcast size="1.25rem" />
+            <Title order={4}>{t("Live.Tv.Title")}</Title>
+          </Group>
+          {loading && channels.length === 0 ? (
+            <Group justify="center" p="lg">
+              <Loader size="sm" />
+            </Group>
+          ) : sortedChannels.length === 0 ? (
+            <Text size="sm" c="dimmed">
+              {t("Live.Tv.Empty")}
+            </Text>
+          ) : (
+            <div className={classes.channelGrid}>
+              {sortedChannels.map((channel) => (
+                <Card key={channel.channel} withBorder p="sm" className={classes.channelCard}>
+                  <Stack gap="xs" justify="space-between" h="100%">
+                    <div className={classes.channelHeader}>
+                      <Group justify="space-between" wrap="nowrap">
+                        <Badge variant="light">{channel.channel}</Badge>
+                        <Text size="xs" c="dimmed">
+                          {channel.color}
+                        </Text>
+                      </Group>
+                      <Text fw={600} size="sm" truncate mt={4}>
+                        {channel.user?.title ? `${channel.user.title} ` : ""}
+                        {channel.user?.name ?? "?"}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {channel.rating}
+                      </Text>
+                    </div>
+                    <Button
+                      size="compact-sm"
+                      variant="light"
+                      leftSection={<IconPlayerPlay size="0.875rem" />}
+                      loading={openingGame === channel.channel}
+                      onClick={() => watchChannel(channel)}
+                    >
+                      {t("Live.Watch")}
+                    </Button>
+                  </Stack>
+                </Card>
+              ))}
+            </div>
+          )}
+        </Stack>
+
+        <Stack gap="sm">
+          <Group justify="space-between" align="center">
+            <Group gap="xs">
+              <IconBroadcast size="1.25rem" />
+              <Title order={4}>{t("Live.Broadcasts.Title")}</Title>
+            </Group>
+            <Group gap="xs">
+              <TextInput
+                size="xs"
+                placeholder={t("Live.Broadcasts.Search")}
+                leftSection={<IconSearch size="0.875rem" />}
+                value={search}
+                onChange={(event) => setSearch(event.currentTarget.value)}
+              />
+              <Select
+                size="xs"
+                value={tier}
+                onChange={setTier}
+                data={[
+                  { value: "all", label: t("Live.Broadcasts.Tier.All") },
+                  { value: "3", label: "Tier 3+" },
+                  { value: "4", label: "Tier 4+" },
+                ]}
+              />
+            </Group>
+          </Group>
+
+          {filteredBroadcasts.length === 0 ? (
+            <Text size="sm" c="dimmed">
+              {t("Live.Broadcasts.Empty")}
+            </Text>
+          ) : (
+            <Accordion
+              variant="separated"
+              value={openRound}
+              onChange={(value) => {
+                setOpenRound(value);
+                if (value) loadRound(value);
+              }}
+            >
+              {filteredBroadcasts.map((entry) => {
+                const games = roundGames[entry.round.id];
+                const gamesError = roundErrors[entry.round.id];
+                const gamesLoading = roundLoading[entry.round.id];
+                return (
+                  <Accordion.Item key={entry.round.id} value={entry.round.id}>
+                    <Accordion.Control>
+                      <Group justify="space-between" wrap="nowrap">
+                        <div style={{ minWidth: 0 }}>
+                          <Text fw={600} size="sm" truncate>
+                            {entry.tour.name}
+                          </Text>
+                          <Text size="xs" c="dimmed" truncate>
+                            {entry.round.name}
+                          </Text>
+                        </div>
+                        <Group gap="xs" wrap="nowrap">
+                          {entry.tour.info?.tc && (
+                            <Badge variant="outline" size="sm">
+                              {entry.tour.info.tc}
+                            </Badge>
+                          )}
+                          {entry.tour.tier !== undefined && (
+                            <Badge variant="light" size="sm">
+                              T{entry.tour.tier}
+                            </Badge>
+                          )}
+                        </Group>
+                      </Group>
+                    </Accordion.Control>
+                    <Accordion.Panel>
+                      {gamesLoading && (
+                        <Group justify="center" p="md">
+                          <Loader size="sm" />
+                        </Group>
+                      )}
+                      {gamesError && (
+                        <Alert color="red" p="xs">
+                          {gamesError}
+                        </Alert>
+                      )}
+                      {games && games.length === 0 && (
+                        <Text size="sm" c="dimmed">
+                          {t("Live.Broadcasts.NoGames")}
+                        </Text>
+                      )}
+                      {games?.map((game, index) => (
+                        <Group
+                          key={game.headers.GameURL ?? `${entry.round.id}-${index}`}
+                          justify="space-between"
+                          wrap="nowrap"
+                          className={classes.gameRow}
+                        >
+                          <Group gap="xs" wrap="nowrap" style={{ minWidth: 0 }}>
+                            <Text size="sm" truncate>
+                              {game.headers.White ?? "?"}
+                            </Text>
+                            <Text size="xs" c="dimmed">
+                              vs
+                            </Text>
+                            <Text size="sm" truncate>
+                              {game.headers.Black ?? "?"}
+                            </Text>
+                            <Badge variant="outline" size="sm">
+                              {game.headers.Result ?? "*"}
+                            </Badge>
+                          </Group>
+                          <Button
+                            size="compact-xs"
+                            variant="light"
+                            leftSection={<IconPlayerPlay size="0.75rem" />}
+                            loading={openingGame === getGameTitle(game.headers)}
+                            onClick={() => watchRoundGame(entry, game)}
+                          >
+                            {t("Live.Watch")}
+                          </Button>
+                        </Group>
+                      ))}
+                    </Accordion.Panel>
+                  </Accordion.Item>
+                );
+              })}
+            </Accordion>
+          )}
+        </Stack>
+      </Stack>
+    </ScrollArea>
+  );
+}
+
+export default LivePage;
