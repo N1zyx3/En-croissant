@@ -17,6 +17,7 @@ import type { TreeState } from "@/utils/treeReducer";
 import { unwrap } from "@/utils/unwrap";
 import BoardAnalysis from "../boards/BoardAnalysis";
 import BoardGame from "../boards/BoardGame";
+import LiveGame from "../live/LiveGame";
 import { TreeStateProvider } from "../common/TreeStateContext";
 import Puzzles from "../puzzles/Puzzles";
 import { BoardTab } from "./BoardTab";
@@ -136,6 +137,7 @@ export default function BoardsPage() {
             value: id,
             type: tab.type,
             gameOrigin: tab.gameOrigin,
+            liveSource: tab.liveSource,
           },
         ]);
         startTransition(() => setActiveTab(id));
@@ -388,6 +390,17 @@ function TabSwitch({ tab }: { tab: Tab }) {
               resize={{ minimumPaneSizePercentage: 0 }}
             />
             <Puzzles id={tab.value} />
+          </TreeStateProvider>
+        ))
+        .with("live", () => (
+          <TreeStateProvider id={tab.value}>
+            <Mosaic<ViewId>
+              renderTile={(id) => fullLayout[id]}
+              value={currentLayoutNode}
+              onChange={handleLayoutChange}
+              resize={{ minimumPaneSizePercentage: 0 }}
+            />
+            <LiveGame tab={tab} />
           </TreeStateProvider>
         ))
         .exhaustive()}
