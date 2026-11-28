@@ -55,7 +55,7 @@ export interface TreeStoreState extends TreeState {
         changeHeaders?: boolean;
     }) => void;
 
-    appendMove: (args: { payload: Move; clock?: number }) => void;
+    appendMove: (args: { payload: Move; clock?: number; changePosition?: boolean }) => void;
 
     makeMoves: (args: { payload: string[]; mainline?: boolean; changeHeaders?: boolean }) => void;
     deleteMove: (path?: number[]) => void;
@@ -215,10 +215,10 @@ export const createTreeStore = (id?: string, initialTree?: TreeState) => {
             );
         },
 
-        appendMove: ({ payload, clock }) =>
+        appendMove: ({ payload, clock, changePosition = true }) =>
             set(
                 produce((state) => {
-                    makeMove({ state, move: payload, last: true, clock });
+                    makeMove({ state, move: payload, last: true, clock, changePosition });
                 }),
             ),
 

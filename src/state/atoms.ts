@@ -435,6 +435,26 @@ export const tabFamily = atomFamily((_tab: string) =>
 );
 export const currentTabSelectedAtom = tabValue(tabFamily);
 
+export type LiveStatus = {
+    status: "connecting" | "live" | "finished" | "error";
+    message?: string;
+    updatedAt?: number;
+};
+
+export const followLiveFamily = atomFamily((_tab: string) => atom(true));
+export const currentFollowLiveAtom = tabValue(followLiveFamily);
+
+export const livePollIntervalFamily = atomFamily((_tab: string) => atom(2000));
+export const currentLivePollIntervalAtom = tabValue(livePollIntervalFamily);
+
+export const liveStatusFamily = atomFamily((_tab: string) =>
+    atom<LiveStatus>({ status: "connecting" }),
+);
+export const currentLiveStatusAtom = tabValue(liveStatusFamily);
+
+export const liveRefreshFamily = atomFamily((_tab: string) => atom(0));
+export const currentLiveRefreshAtom = tabValue(liveRefreshFamily);
+
 const reportModalOpenFamily = atomFamily((_tab: string) => atom(false));
 export const currentReportModalOpenAtom = tabValue(reportModalOpenFamily);
 

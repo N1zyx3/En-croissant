@@ -35,6 +35,24 @@ function getDefaultGameFilename(headers: GameHeaders) {
     return `${today}_${time}_analysis`;
 }
 
+const liveSourceSchema = z.discriminatedUnion("kind", [
+    z.object({
+        kind: z.literal("lichess-tv"),
+        channel: z.string(),
+        gameId: z.string().optional(),
+    }),
+    z.object({
+        kind: z.literal("lichess-broadcast"),
+        tourId: z.string(),
+        roundId: z.string(),
+        gameUrl: z.string().optional(),
+    }),
+    z.object({
+        kind: z.literal("chesscom"),
+        gameId: z.string(),
+    }),
+]);
+
 const gameOriginSchema = z.discriminatedUnion("kind", [
     z.object({
         kind: z.literal("none"),
@@ -59,11 +77,13 @@ const gameOriginSchema = z.discriminatedUnion("kind", [
 export const tabSchema = z.object({
     name: z.string(),
     value: z.string(),
-    type: z.enum(["new", "play", "analysis", "puzzles"]),
+    type: z.enum(["new", "play", "analysis", "puzzles", "live"]),
     gameOrigin: gameOriginSchema,
+    liveSource: liveSourceSchema.optional(),
 });
 
 export type GameOrigin = z.infer<typeof gameOriginSchema>;
+export type LiveSource = z.infer<typeof liveSourceSchema>;
 export type Tab = z.infer<typeof tabSchema>;
 
 export function getTabFile(tab?: Tab | null): FileMetadata | undefined {
