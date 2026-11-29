@@ -67,6 +67,7 @@ export interface TreeStoreState extends TreeState {
     setStart: (start: number[]) => void;
 
     setAnnotation: (payload: Annotation) => void;
+    annotateNode: (payload: Annotation, path?: number[]) => void;
     setComment: (payload: string) => void;
     setHeaders: (payload: GameHeaders) => void;
     setResult: (payload: Outcome) => void;
@@ -448,6 +449,17 @@ export const createTreeStore = (id?: string, initialTree?: TreeState) => {
                     if (brilliant) {
                         playSound(false, false, true);
                     }
+                }),
+            ),
+        annotateNode: (payload, path) =>
+            set(
+                produce((state) => {
+                    const node = getNodeAtPath(state.root, path ?? state.position);
+                    if (!node || node.annotations.includes(payload)) {
+                        return;
+                    }
+                    state.dirty = true;
+                    node.annotations = withBasicAnnotation(node.annotations, payload);
                 }),
             ),
         setComment: (payload) =>
