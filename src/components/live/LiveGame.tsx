@@ -1,12 +1,15 @@
 import { Box, Paper, Portal, Stack } from "@mantine/core";
 import { useLoaderData } from "@tanstack/react-router";
-import { useAtom, useSetAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom, useStore as useJotaiStore } from "jotai";
 import { useCallback, useContext, useEffect, useRef } from "react";
 import { useStore } from "zustand";
 import {
+  enginesAtom,
   followLiveFamily,
+  liveEngineInitializedFamily,
   livePollIntervalFamily,
   liveRefreshFamily,
+  tabEngineSettingsFamily,
   tabsAtom,
 } from "@/state/atoms";
 import { parsePGN } from "@/utils/chess";
@@ -19,14 +22,18 @@ import GameNotation from "../common/GameNotation";
 import MoveControls from "../common/MoveControls";
 import { TreeStateContext } from "../common/TreeStateContext";
 import AnalysisPanel from "../panels/analysis/AnalysisPanel";
+import LiveAnnotator from "./LiveAnnotator";
 import LiveHeader from "./LiveHeader";
 import LiveSync from "./LiveSync";
 
 function LiveGame({ tab }: { tab: Tab }) {
   const { documentDir } = useLoaderData({ from: "/" });
   const store = useContext(TreeStateContext)!;
+  const atomStore = useJotaiStore();
   const setTabs = useSetAtom(tabsAtom);
+  const engines = useAtomValue(enginesAtom);
   const [followLive, setFollowLive] = useAtom(followLiveFamily(tab.value));
+  const [engineInitialized, setEngineInitialized] = useAtom(liveEngineInitializedFamily(tab.value));
   const [, setPollInterval] = useAtom(livePollIntervalFamily(tab.value));
   const [, setRefreshNonce] = useAtom(liveRefreshFamily(tab.value));
 
@@ -35,6 +42,30 @@ function LiveGame({ tab }: { tab: Tab }) {
 
   const boardRef = useRef<HTMLDivElement | null>(null);
   const initialized = useRef(false);
+
+  // Live tabs analyse on their own: enable the first loaded engine for 1.5s
+  // per position, once per tab, so a later user choice is not overwritten.
+  useEffect(() => {
+    if (engineInitialized) return;
+    const engine = (engines ?? []).find((item) => item.loaded);
+    if (!engine) return;
+
+    atomStore.set(
+      tabEngineSettingsFamily({
+        tab: tab.value,
+        engineId: engine.id,
+        defaultSettings: engine.settings ?? undefined,
+        defaultGo: engine.go ?? undefined,
+      }),
+      {
+        enabled: true,
+        settings: engine.settings ?? [],
+        go: { t: "Time", c: 1500 },
+        synced: false,
+      },
+    );
+    setEngineInitialized(true);
+  }, [atomStore, engineInitialized, engines, setEngineInitialized, tab.value]);
 
   useEffect(() => {
     setPollInterval(tab.liveSource?.kind === "lichess-broadcast" ? 5000 : 2000);
@@ -104,6 +135,7 @@ function LiveGame({ tab }: { tab: Tab }) {
   return (
     <>
       <EvalListener />
+      <LiveAnnotator tab={tab} />
       <LiveSync tab={tab} />
       <Portal target="#left" style={{ height: "100%" }}>
         <Board editingMode={false} viewOnly disableVariations boardRef={boardRef} />

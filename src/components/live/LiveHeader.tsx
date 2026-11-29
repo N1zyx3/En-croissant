@@ -6,11 +6,11 @@ import {
   IconRefresh,
   IconZoomCheck,
 } from "@tabler/icons-react";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
 import { useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
-import { followLiveFamily, liveStatusFamily, type LiveStatus } from "@/state/atoms";
+import { enginesAtom, followLiveFamily, liveStatusFamily, type LiveStatus } from "@/state/atoms";
 import type { Tab } from "@/utils/tabs";
 import { TreeStateContext } from "../common/TreeStateContext";
 
@@ -57,6 +57,8 @@ function LiveHeader({
   const goToEnd = useStore(store, (s) => s.goToEnd);
   const [followLive, setFollowLive] = useAtom(followLiveFamily(tab.value));
   const [status] = useAtom(liveStatusFamily(tab.value));
+  const engines = useAtomValue(enginesAtom) ?? [];
+  const hasLoadedEngine = engines.some((engine) => engine.loaded);
 
   return (
     <Paper withBorder p="sm">
@@ -146,6 +148,12 @@ function LiveHeader({
             {t("Live.LastMove")}
           </Button>
         </Group>
+
+        {!hasLoadedEngine && (
+          <Text size="xs" c="dimmed">
+            {t("Live.NoEngine")}
+          </Text>
+        )}
 
         {status.status === "error" && status.message && (
           <Text size="xs" c="red" truncate>

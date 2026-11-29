@@ -479,6 +479,7 @@
     "Live.Error.Load": "",
     "Live.Follow": "",
     "Live.LastMove": "",
+    "Live.NoEngine": "",
     "Live.NoSource": "",
     "Live.Refresh": "",
     "Live.SavePgn": "",

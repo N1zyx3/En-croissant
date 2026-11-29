@@ -455,6 +455,10 @@ export const currentLiveStatusAtom = tabValue(liveStatusFamily);
 export const liveRefreshFamily = atomFamily((_tab: string) => atom(0));
 export const currentLiveRefreshAtom = tabValue(liveRefreshFamily);
 
+// Set once when a live tab auto-enables its first engine, so returning to the
+// tab does not override a choice the user made afterwards.
+export const liveEngineInitializedFamily = atomFamily((_tab: string) => atom(false));
+
 const reportModalOpenFamily = atomFamily((_tab: string) => atom(false));
 export const currentReportModalOpenAtom = tabValue(reportModalOpenFamily);
 

@@ -480,6 +480,7 @@
     "Live.Error.Load": "Failed to load live games",
     "Live.Follow": "Follow live",
     "Live.LastMove": "Last move",
+    "Live.NoEngine": "Load an engine to see live move quality.",
     "Live.NoSource": "No live source",
     "Live.Refresh": "Refresh",
     "Live.SavePgn": "Save PGN",
