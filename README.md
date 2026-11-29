@@ -9,14 +9,6 @@
   <p align="center">
     The Ultimate Chess Toolkit
     <br />
-    <a href="https://www.encroissant.org"><strong>encroissant.org</strong></a>
-    <br />
-    <br />
-    <a href="https://discord.gg/tdYzfDbSSW">Discord Server</a>
-    ·
-    <a href="https://www.encroissant.org/download">Download</a>
-    .
-    <a href="https://www.encroissant.org/docs">Explore the docs</a>
   </p>
 </div>
 
@@ -39,17 +31,13 @@ Refer to the [Tauri documentation](https://tauri.app/start/prerequisites/) for t
 En-Croissant uses pnpm as the package manager for dependencies. Refer to the [pnpm install instructions](https://pnpm.io/installation) for how to install it on your platform.
 
 ```bash
-git clone https://github.com/franciscoBSalgueiro/en-croissant
-cd en-croissant
+git clone https://github.com/N1zyx3/En-croissant
+cd En-croissant
 pnpm install
 pnpm build
 ```
 
 The built app can be found at `src-tauri/target/release`
-
-## Donate
-
-If you wish to support the development of this GUI, you can do so [here](https://encroissant.org/support). All donations are greatly appreciated!
 
 ## Contributing
 
@@ -59,3 +47,4 @@ For contributing to this project please refer to the [Contributing guide](./CONT
 
 This software is licensed under GPL-3.0 License.
 Some bundled chess piece sets are distributed under separate licenses.
+This repository forked by [franciscoBSalgueiro/en-croissant](https://github.com/franciscoBSalgueiro/en-croissant).
