@@ -149,9 +149,6 @@ export function getAnnotation(
         if (isOnlyGoodMove) {
             return is_sacrifice ? "!!" : "‼";
         }
-        if (is_sacrifice && nextCP > -200) {
-            return "!?";
-        }
     }
     return "";
 }

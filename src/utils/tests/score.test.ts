@@ -116,6 +116,23 @@ test("should annotate a sacrificing only good move as brilliant", () => {
     ).toBe("!!");
 });
 
+test("should not annotate a sacrifice as interesting", () => {
+    const prevMoves = engineLines([
+        [200, "e4"],
+        [100, "d4"],
+    ]);
+    expect(
+        getAnnotation(
+            { type: "cp", value: 0 },
+            { type: "cp", value: 50 },
+            "white",
+            prevMoves,
+            true,
+            "e4",
+        ),
+    ).toBe("");
+});
+
 test("should not annotate as great when another move is almost as good", () => {
     const prevMoves = engineLines([
         [200, "e4"],
