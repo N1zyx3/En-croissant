@@ -8,6 +8,7 @@ import {
   liveStatusFamily,
 } from "@/state/atoms";
 import { parsePGN } from "@/utils/chess";
+import { getLiveChesscomGame } from "@/utils/live/chesscom";
 import { getRoundGames, getTvChannels, getTvGamePgn } from "@/utils/live/lichess";
 import { isPrefix } from "@/utils/misc";
 import type { Tab } from "@/utils/tabs";
@@ -55,7 +56,12 @@ async function getLivePgn(tab: Tab): Promise<string> {
     return game.pgn;
   }
 
-  throw new Error("Chess.com live games are not supported yet");
+  if (source.kind === "chesscom") {
+    const game = await getLiveChesscomGame(source.gameId, source.gameType ?? "live");
+    return game.pgn;
+  }
+
+  throw new Error("Unknown live source");
 }
 
 function LiveSync({ tab }: { tab: Tab }) {

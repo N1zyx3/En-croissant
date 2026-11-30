@@ -50,6 +50,7 @@ const liveSourceSchema = z.discriminatedUnion("kind", [
     z.object({
         kind: z.literal("chesscom"),
         gameId: z.string(),
+        gameType: z.enum(["live", "daily"]).optional(),
     }),
 ]);
 

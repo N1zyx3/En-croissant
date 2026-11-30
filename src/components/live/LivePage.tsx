@@ -26,6 +26,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { activeTabAtom, tabsAtom } from "@/state/atoms";
 import {
+  getChesscomGameType,
+  getLiveChesscomGame,
+  parseChesscomGameId,
+} from "@/utils/live/chesscom";
+import {
   type ActiveBroadcast,
   getActiveBroadcasts,
   getRoundGames,
@@ -76,6 +81,8 @@ function LivePage() {
   const [roundLoading, setRoundLoading] = useState<Record<string, boolean>>({});
   const [roundErrors, setRoundErrors] = useState<Record<string, string>>({});
   const [openingGame, setOpeningGame] = useState<string | null>(null);
+  const [chesscomInput, setChesscomInput] = useState("");
+  const [chesscomError, setChesscomError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -211,6 +218,30 @@ function LivePage() {
     },
     [openLiveTab],
   );
+
+  const watchChesscom = useCallback(async () => {
+    const gameId = parseChesscomGameId(chesscomInput);
+    if (!gameId) {
+      setChesscomError(t("Live.Chesscom.Invalid"));
+      return;
+    }
+
+    const gameType = getChesscomGameType(chesscomInput);
+    setOpeningGame(`chesscom:${gameId}`);
+    setChesscomError(null);
+    try {
+      const game = await getLiveChesscomGame(gameId, gameType);
+      await openLiveTab(getGameTitle(game.headers), game.pgn, {
+        kind: "chesscom",
+        gameId,
+        gameType,
+      });
+    } catch (watchError) {
+      setChesscomError(watchError instanceof Error ? watchError.message : t("Live.Chesscom.Error"));
+    } finally {
+      setOpeningGame(null);
+    }
+  }, [chesscomInput, openLiveTab, t]);
 
   return (
     <ScrollArea className={classes.page} offsetScrollbars>
@@ -418,6 +449,39 @@ function LivePage() {
               })}
             </Accordion>
           )}
+        </Stack>
+
+        <Stack gap="sm">
+          <Group gap="xs">
+            <IconBroadcast size="1.25rem" />
+            <Title order={4}>{t("Live.Chesscom.Title")}</Title>
+          </Group>
+          <Text size="sm" c="dimmed">
+            {t("Live.Chesscom.Hint")}
+          </Text>
+          <Group align="flex-start" wrap="nowrap">
+            <TextInput
+              flex={1}
+              placeholder={t("Live.Chesscom.Placeholder")}
+              value={chesscomInput}
+              error={chesscomError}
+              onChange={(event) => {
+                setChesscomInput(event.currentTarget.value);
+                if (chesscomError) setChesscomError(null);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") watchChesscom();
+              }}
+            />
+            <Button
+              variant="light"
+              leftSection={<IconPlayerPlay size="0.875rem" />}
+              loading={openingGame?.startsWith("chesscom:")}
+              onClick={watchChesscom}
+            >
+              {t("Live.Watch")}
+            </Button>
+          </Group>
         </Stack>
       </Stack>
     </ScrollArea>
