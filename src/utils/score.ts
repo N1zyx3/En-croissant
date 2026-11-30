@@ -150,5 +150,12 @@ export function getAnnotation(
             return is_sacrifice ? "!!" : "‼";
         }
     }
+
+    // The engine's top choice deserves the star icon, even when it was not the
+    // only good move (that case is already handled as great/brilliant above).
+    if (prevMoves.length > 0 && move && move === prevMoves[0].sanMoves[0]) {
+        return "□";
+    }
+
     return "";
 }

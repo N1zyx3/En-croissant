@@ -82,6 +82,23 @@ test("should not annotate", () => {
     expect(getAnnotation(null, { type: "cp", value: 50 }, "black", [])).toBe("");
 });
 
+test("should annotate the engine's best move with the best icon", () => {
+    const prevMoves = engineLines([
+        [200, "e4"],
+        [100, "d4"],
+    ]);
+    expect(
+        getAnnotation(
+            { type: "cp", value: 0 },
+            { type: "cp", value: 50 },
+            "white",
+            prevMoves,
+            false,
+            "e4",
+        ),
+    ).toBe("□");
+});
+
 test("should annotate the only good move as great", () => {
     const prevMoves = engineLines([
         [200, "e4"],
@@ -116,7 +133,7 @@ test("should annotate a sacrificing only good move as brilliant", () => {
     ).toBe("!!");
 });
 
-test("should not annotate a sacrifice as interesting", () => {
+test("should not annotate a non-best sacrifice as interesting", () => {
     const prevMoves = engineLines([
         [200, "e4"],
         [100, "d4"],
@@ -128,12 +145,12 @@ test("should not annotate a sacrifice as interesting", () => {
             "white",
             prevMoves,
             true,
-            "e4",
+            "Nf3",
         ),
     ).toBe("");
 });
 
-test("should not annotate as great when another move is almost as good", () => {
+test("should annotate as best when another move is almost as good", () => {
     const prevMoves = engineLines([
         [200, "e4"],
         [100, "d4"],
@@ -147,7 +164,7 @@ test("should not annotate as great when another move is almost as good", () => {
             false,
             "e4",
         ),
-    ).toBe("");
+    ).toBe("□");
 });
 
 test("should not annotate as great when the played move is not the best", () => {
