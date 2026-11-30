@@ -1,9 +1,10 @@
 import { Box, Paper, Portal, Stack } from "@mantine/core";
-import { useLoaderData } from "@tanstack/react-router";
+import { useLoaderData, useNavigate } from "@tanstack/react-router";
 import { useAtom, useAtomValue, useSetAtom, useStore as useJotaiStore } from "jotai";
 import { useCallback, useContext, useEffect, useRef } from "react";
 import { useStore } from "zustand";
 import {
+  currentAnalysisTabAtom,
   enginesAtom,
   followLiveFamily,
   liveEngineInitializedFamily,
@@ -28,9 +29,11 @@ import LiveSync from "./LiveSync";
 
 function LiveGame({ tab }: { tab: Tab }) {
   const { documentDir } = useLoaderData({ from: "/" });
+  const navigate = useNavigate();
   const store = useContext(TreeStateContext)!;
   const atomStore = useJotaiStore();
   const setTabs = useSetAtom(tabsAtom);
+  const [, setAnalysisTab] = useAtom(currentAnalysisTabAtom);
   const engines = useAtomValue(enginesAtom);
   const [followLive, setFollowLive] = useAtom(followLiveFamily(tab.value));
   const [engineInitialized, setEngineInitialized] = useAtom(liveEngineInitializedFamily(tab.value));
@@ -68,7 +71,8 @@ function LiveGame({ tab }: { tab: Tab }) {
   }, [atomStore, engineInitialized, engines, setEngineInitialized, tab.value]);
 
   useEffect(() => {
-    setPollInterval(tab.liveSource?.kind === "lichess-broadcast" ? 5000 : 2000);
+    const kind = tab.liveSource?.kind;
+    setPollInterval(kind === "lichess-broadcast" ? 5000 : kind === "chesscom" ? 3000 : 2000);
   }, [tab.liveSource?.kind, setPollInterval]);
 
   useEffect(() => {
@@ -132,6 +136,14 @@ function LiveGame({ tab }: { tab: Tab }) {
     setRefreshNonce((value) => value + 1);
   }, [tab.liveSource, tab.value, setTabs, setFollowLive, setRefreshNonce, store]);
 
+  const handleChangeGame = useCallback(() => {
+    navigate({ to: "/live" });
+  }, [navigate]);
+
+  const handleShowReport = useCallback(() => {
+    setAnalysisTab("report");
+  }, [setAnalysisTab]);
+
   return (
     <>
       <EvalListener />
@@ -148,6 +160,8 @@ function LiveGame({ tab }: { tab: Tab }) {
               onAnalyze={handleAnalyze}
               onSavePgn={handleSavePgn}
               onRefresh={handleRefresh}
+              onChangeGame={handleChangeGame}
+              onShowReport={handleShowReport}
             />
             <Box style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
               <AnalysisPanel />

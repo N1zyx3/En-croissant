@@ -1,5 +1,6 @@
 import { Badge, Button, Group, Paper, Stack, Switch, Text } from "@mantine/core";
 import {
+  IconArrowsExchange,
   IconBroadcast,
   IconChevronsRight,
   IconDeviceFloppy,
@@ -45,11 +46,15 @@ function LiveHeader({
   onAnalyze,
   onSavePgn,
   onRefresh,
+  onChangeGame,
+  onShowReport,
 }: {
   tab: Tab;
   onAnalyze: () => void;
   onSavePgn: () => void;
   onRefresh: () => void;
+  onChangeGame: () => void;
+  onShowReport: () => void;
 }) {
   const { t } = useTranslation();
   const store = useContext(TreeStateContext)!;
@@ -77,6 +82,14 @@ function LiveHeader({
             </Text>
           </Group>
           <Group gap={4} wrap="nowrap">
+            <Button
+              size="compact-xs"
+              variant="subtle"
+              leftSection={<IconArrowsExchange size="0.875rem" />}
+              onClick={onChangeGame}
+            >
+              {t("Live.ChangeGame")}
+            </Button>
             <Button
               size="compact-xs"
               variant="subtle"
@@ -127,6 +140,16 @@ function LiveHeader({
           <Badge size="sm" variant="outline">
             {headers.result}
           </Badge>
+          {status.status === "finished" && (
+            <Button
+              size="compact-xs"
+              variant="light"
+              leftSection={<IconZoomCheck size="0.875rem" />}
+              onClick={onShowReport}
+            >
+              {t("Live.Report")}
+            </Button>
+          )}
         </Group>
 
         <Group justify="space-between" wrap="nowrap">
