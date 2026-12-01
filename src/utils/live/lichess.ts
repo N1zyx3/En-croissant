@@ -1,7 +1,7 @@
 import { fetch } from "@tauri-apps/plugin-http";
 import { z } from "zod";
 import { apiHeaders } from "@/utils/http";
-import { splitPgnGames, type SplitPgnGame } from "./splitPgn";
+import { splitPgnGames, parsePgnHeaders, type SplitPgnGame } from "./splitPgn";
 
 const baseURL = "https://lichess.org";
 
@@ -53,6 +53,15 @@ const broadcastTopSchema = z.object({
 });
 
 export type TvChannel = z.infer<typeof tvChannelSchema> & { channel: string };
+export type TvGamePlayer = {
+    name: string;
+    title?: string;
+    rating?: number;
+};
+export type TvGamePlayers = {
+    white?: TvGamePlayer;
+    black?: TvGamePlayer;
+};
 export type BroadcastTour = z.infer<typeof broadcastTourSchema>;
 export type BroadcastRound = z.infer<typeof broadcastRoundSchema>;
 export type ActiveBroadcast = z.infer<typeof broadcastTopSchema>["active"][number];
@@ -92,6 +101,32 @@ export async function getTvGamePgn(gameId: string): Promise<string> {
     return getText(
         `${baseURL}/game/export/${encodeURIComponent(id)}?clocks=true&evals=true&literate=false`,
     );
+}
+
+function parsePlayer(name: string | undefined, title: string | undefined, elo: string | undefined) {
+    if (!name) return undefined;
+    const rating = elo !== undefined ? Number.parseInt(elo, 10) : undefined;
+    return {
+        name,
+        title: title || undefined,
+        rating: rating !== undefined && Number.isFinite(rating) ? rating : undefined,
+    };
+}
+
+/**
+ * Reads both players of a TV game from its PGN headers. The TV channels
+ * endpoint only exposes the channel player, so the opponent comes from here.
+ */
+export async function getTvGamePlayers(gameId: string): Promise<TvGamePlayers> {
+    const id = gameId.slice(0, 8);
+    const pgn = await getText(
+        `${baseURL}/game/export/${encodeURIComponent(id)}?moves=false&clocks=false&evals=false&tags=true&literate=false`,
+    );
+    const headers = parsePgnHeaders(pgn);
+    return {
+        white: parsePlayer(headers.White, headers.WhiteTitle, headers.WhiteElo),
+        black: parsePlayer(headers.Black, headers.BlackTitle, headers.BlackElo),
+    };
 }
 
 export async function getActiveBroadcasts(): Promise<ActiveBroadcast[]> {

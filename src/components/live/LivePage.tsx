@@ -22,7 +22,7 @@ import {
 } from "@tabler/icons-react";
 import { useNavigate } from "@tanstack/react-router";
 import { useAtom, useSetAtom } from "jotai";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { activeTabAtom, tabsAtom } from "@/state/atoms";
 import {
@@ -35,9 +35,11 @@ import {
   getActiveBroadcasts,
   getRoundGames,
   getTvChannels,
+  getTvGamePlayers,
   getTvGamePgn,
   type RoundGame,
   type TvChannel,
+  type TvGamePlayers,
 } from "@/utils/live/lichess";
 import { getGameTitle, splitPgnGames } from "@/utils/live/splitPgn";
 import { createTab, type LiveSource } from "@/utils/tabs";
@@ -69,6 +71,8 @@ function LivePage() {
   const setActiveTab = useSetAtom(activeTabAtom);
 
   const [channels, setChannels] = useState<TvChannel[]>([]);
+  const [channelPlayers, setChannelPlayers] = useState<Record<string, TvGamePlayers>>({});
+  const channelPlayersRef = useRef<Record<string, TvGamePlayers>>({});
   const [broadcasts, setBroadcasts] = useState<ActiveBroadcast[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -115,6 +119,29 @@ function LivePage() {
     const interval = setInterval(load, 30000);
     return () => clearInterval(interval);
   }, [load]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const pending = channels.filter((channel) => !channelPlayersRef.current[channel.gameId]);
+    if (pending.length === 0) return;
+
+    void Promise.all(
+      pending.map(async (channel) => {
+        try {
+          const players = await getTvGamePlayers(channel.gameId);
+          if (cancelled || channelPlayersRef.current[channel.gameId]) return;
+          channelPlayersRef.current[channel.gameId] = players;
+          setChannelPlayers((previous) => ({ ...previous, [channel.gameId]: players }));
+        } catch {
+          // The opponent is optional; the card still shows the channel player.
+        }
+      }),
+    );
+
+    return () => {
+      cancelled = true;
+    };
+  }, [channels]);
 
   const sortedChannels = useMemo(() => {
     return [...channels].sort((a, b) => {
@@ -291,36 +318,48 @@ function LivePage() {
             </Text>
           ) : (
             <div className={classes.channelGrid}>
-              {sortedChannels.map((channel) => (
-                <Card key={channel.channel} withBorder p="sm" className={classes.channelCard}>
-                  <Stack gap="xs" justify="space-between" h="100%">
-                    <div className={classes.channelHeader}>
-                      <Group justify="space-between" wrap="nowrap">
-                        <Badge variant="light">{channel.channel}</Badge>
-                        <Text size="xs" c="dimmed">
-                          {channel.color}
+              {sortedChannels.map((channel) => {
+                const players = channelPlayers[channel.gameId];
+                const opponent =
+                  players && (channel.color === "white" ? players.black : players.white);
+                return (
+                  <Card key={channel.channel} withBorder p="sm" className={classes.channelCard}>
+                    <Stack gap="xs" justify="space-between" h="100%">
+                      <div className={classes.channelHeader}>
+                        <Group justify="space-between" wrap="nowrap">
+                          <Badge variant="light">{channel.channel}</Badge>
+                          <Text size="xs" c="dimmed">
+                            {channel.color}
+                          </Text>
+                        </Group>
+                        <Text fw={600} size="sm" truncate mt={4}>
+                          {channel.user?.title ? `${channel.user.title} ` : ""}
+                          {channel.user?.name ?? "?"}
                         </Text>
-                      </Group>
-                      <Text fw={600} size="sm" truncate mt={4}>
-                        {channel.user?.title ? `${channel.user.title} ` : ""}
-                        {channel.user?.name ?? "?"}
-                      </Text>
-                      <Text size="xs" c="dimmed">
-                        {channel.rating}
-                      </Text>
-                    </div>
-                    <Button
-                      size="compact-sm"
-                      variant="light"
-                      leftSection={<IconPlayerPlay size="0.875rem" />}
-                      loading={openingGame === channel.channel}
-                      onClick={() => watchChannel(channel)}
-                    >
-                      {t("Live.Watch")}
-                    </Button>
-                  </Stack>
-                </Card>
-              ))}
+                        {opponent && (
+                          <Text size="xs" c="dimmed" truncate>
+                            vs {opponent.title ? `${opponent.title} ` : ""}
+                            {opponent.name}
+                            {opponent.rating !== undefined ? ` (${opponent.rating})` : ""}
+                          </Text>
+                        )}
+                        <Text size="xs" c="dimmed">
+                          {channel.rating}
+                        </Text>
+                      </div>
+                      <Button
+                        size="compact-sm"
+                        variant="light"
+                        leftSection={<IconPlayerPlay size="0.875rem" />}
+                        loading={openingGame === channel.channel}
+                        onClick={() => watchChannel(channel)}
+                      >
+                        {t("Live.Watch")}
+                      </Button>
+                    </Stack>
+                  </Card>
+                );
+              })}
             </div>
           )}
         </Stack>
