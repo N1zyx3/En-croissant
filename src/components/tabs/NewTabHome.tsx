@@ -136,6 +136,13 @@ export default function NewTabHome({ id }: { id: string }) {
     checkFiles();
   }, []);
 
+  const updateTab = useCallback(
+    (updates: Partial<Pick<Tab, "name" | "type">>) => {
+      setTabs((prev) => prev.map((tab) => (tab.value === id ? { ...tab, ...updates } : tab)));
+    },
+    [id, setTabs],
+  );
+
   const openRecentFile = useCallback(
     async (file: RecentFile) => {
       const [pgnResult, countResult] = await Promise.all([
@@ -185,13 +192,7 @@ export default function NewTabHome({ id }: { id: string }) {
       description: t("Home.Card.PlayChess.Desc"),
       label: t("Home.Card.PlayChess.Button"),
       onClick: () => {
-        setTabs((prev: Tab[]) => {
-          const tab = prev.find((t) => t.value === id);
-          if (!tab) return prev;
-          tab.name = t("Home.NewGame");
-          tab.type = "play";
-          return [...prev];
-        });
+        updateTab({ name: t("Home.NewGame"), type: "play" });
       },
     },
     {
@@ -200,13 +201,7 @@ export default function NewTabHome({ id }: { id: string }) {
       description: t("Home.Card.AnalysisBoard.Desc"),
       label: t("Home.Card.AnalysisBoard.Button"),
       onClick: () => {
-        setTabs((prev: Tab[]) => {
-          const tab = prev.find((t) => t.value === id);
-          if (!tab) return prev;
-          tab.name = t("Home.Card.AnalysisBoard.Title");
-          tab.type = "analysis";
-          return [...prev];
-        });
+        updateTab({ name: t("Home.Card.AnalysisBoard.Title"), type: "analysis" });
       },
     },
     {
@@ -248,13 +243,7 @@ export default function NewTabHome({ id }: { id: string }) {
       description: t("Home.Card.Puzzle.Desc"),
       label: t("Home.Card.Puzzle.Button"),
       onClick: () => {
-        setTabs((prev) => {
-          const tab = prev.find((t) => t.value === id);
-          if (!tab) return prev;
-          tab.name = t("Home.PuzzleTraining");
-          tab.type = "puzzles";
-          return [...prev];
-        });
+        updateTab({ name: t("Home.PuzzleTraining"), type: "puzzles" });
       },
     },
   ];
