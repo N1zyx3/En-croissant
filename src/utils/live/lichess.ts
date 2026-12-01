@@ -29,6 +29,7 @@ const broadcastTourSchema = z.object({
         .object({
             format: z.string().optional(),
             tc: z.string().optional(),
+            fideTC: z.string().optional(),
             players: z.unknown().optional(),
         })
         .passthrough()

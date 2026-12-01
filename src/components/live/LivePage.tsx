@@ -42,6 +42,12 @@ import {
   type TvGamePlayers,
 } from "@/utils/live/lichess";
 import { getGameTitle, splitPgnGames } from "@/utils/live/splitPgn";
+import {
+  getBroadcastTimeControl,
+  getBroadcastVariant,
+  getTvTimeControl,
+  getTvVariant,
+} from "@/utils/live/modes";
 import { createTab, type LiveSource } from "@/utils/tabs";
 import classes from "./LivePage.module.css";
 
@@ -80,6 +86,10 @@ function LivePage() {
 
   const [search, setSearch] = useState("");
   const [tier, setTier] = useState<string | null>("3");
+  const [tvVariant, setTvVariant] = useState<string>("all");
+  const [tvTimeControl, setTvTimeControl] = useState<string>("all");
+  const [broadcastVariant, setBroadcastVariant] = useState<string>("all");
+  const [broadcastTimeControl, setBroadcastTimeControl] = useState<string>("all");
   const [openRound, setOpenRound] = useState<string | null>(null);
   const [roundGames, setRoundGames] = useState<Record<string, RoundGame[]>>({});
   const [roundLoading, setRoundLoading] = useState<Record<string, boolean>>({});
@@ -154,11 +164,61 @@ function LivePage() {
     });
   }, [channels]);
 
+  const variantOptions = [
+    { value: "all", label: t("Live.Filters.AllVariants") },
+    { value: "standard", label: t("Live.Variant.Standard") },
+    { value: "chess960", label: t("Live.Variant.Chess960") },
+    { value: "crazyhouse", label: t("Live.Variant.Crazyhouse") },
+    { value: "antichess", label: t("Live.Variant.Antichess") },
+    { value: "atomic", label: t("Live.Variant.Atomic") },
+    { value: "horde", label: t("Live.Variant.Horde") },
+    { value: "kingOfTheHill", label: t("Live.Variant.KingOfTheHill") },
+    { value: "racingKings", label: t("Live.Variant.RacingKings") },
+    { value: "threeCheck", label: t("Live.Variant.ThreeCheck") },
+  ];
+
+  const tvTimeControlOptions = [
+    { value: "all", label: t("Live.Filters.AllTimeControls") },
+    { value: "ultraBullet", label: t("Live.Time.UltraBullet") },
+    { value: "bullet", label: t("Live.Time.Bullet") },
+    { value: "blitz", label: t("Live.Time.Blitz") },
+    { value: "rapid", label: t("Live.Time.Rapid") },
+    { value: "classical", label: t("Live.Time.Classical") },
+    { value: "other", label: t("Live.Time.Other") },
+  ];
+
+  const broadcastTimeControlOptions = [
+    { value: "all", label: t("Live.Filters.AllTimeControls") },
+    { value: "classical", label: t("Live.Time.Classical") },
+    { value: "rapid", label: t("Live.Time.Rapid") },
+    { value: "blitz", label: t("Live.Time.Blitz") },
+    { value: "other", label: t("Live.Time.Other") },
+  ];
+
+  const filteredChannels = useMemo(
+    () =>
+      sortedChannels.filter(
+        (channel) =>
+          (tvVariant === "all" || getTvVariant(channel.channel) === tvVariant) &&
+          (tvTimeControl === "all" || getTvTimeControl(channel.channel) === tvTimeControl),
+      ),
+    [sortedChannels, tvTimeControl, tvVariant],
+  );
+
   const filteredBroadcasts = useMemo(() => {
     const query = search.trim().toLowerCase();
     const minimumTier = tier === "all" ? null : Number(tier);
     return broadcasts.filter((entry) => {
       if (minimumTier !== null && (entry.tour.tier ?? 0) < minimumTier) {
+        return false;
+      }
+      if (broadcastVariant !== "all" && getBroadcastVariant(entry.tour) !== broadcastVariant) {
+        return false;
+      }
+      if (
+        broadcastTimeControl !== "all" &&
+        getBroadcastTimeControl(entry.tour.info) !== broadcastTimeControl
+      ) {
         return false;
       }
       if (!query) return true;
@@ -167,7 +227,7 @@ function LivePage() {
         entry.round.name.toLowerCase().includes(query)
       );
     });
-  }, [broadcasts, search, tier]);
+  }, [broadcastTimeControl, broadcastVariant, broadcasts, search, tier]);
 
   const loadRound = useCallback(
     async (roundId: string) => {
@@ -304,9 +364,31 @@ function LivePage() {
         )}
 
         <Stack gap="sm">
-          <Group gap="xs">
-            <IconBroadcast size="1.25rem" />
-            <Title order={4}>{t("Live.Tv.Title")}</Title>
+          <Group justify="space-between" align="center" wrap="wrap">
+            <Group gap="xs">
+              <IconBroadcast size="1.25rem" />
+              <Title order={4}>{t("Live.Tv.Title")}</Title>
+            </Group>
+            <Group gap="xs">
+              <Select
+                size="xs"
+                w={160}
+                aria-label={t("Live.Filters.Variant")}
+                value={tvVariant}
+                onChange={(value) => setTvVariant(value ?? "all")}
+                data={variantOptions}
+                allowDeselect={false}
+              />
+              <Select
+                size="xs"
+                w={150}
+                aria-label={t("Live.Filters.TimeControl")}
+                value={tvTimeControl}
+                onChange={(value) => setTvTimeControl(value ?? "all")}
+                data={tvTimeControlOptions}
+                allowDeselect={false}
+              />
+            </Group>
           </Group>
           {loading && channels.length === 0 ? (
             <Group justify="center" p="lg">
@@ -316,9 +398,13 @@ function LivePage() {
             <Text size="sm" c="dimmed">
               {t("Live.Tv.Empty")}
             </Text>
+          ) : filteredChannels.length === 0 ? (
+            <Text size="sm" c="dimmed">
+              {t("Live.Filters.NoMatches")}
+            </Text>
           ) : (
             <div className={classes.channelGrid}>
-              {sortedChannels.map((channel) => {
+              {filteredChannels.map((channel) => {
                 const players = channelPlayers[channel.gameId];
                 const opponent =
                   players && (channel.color === "white" ? players.black : players.white);
@@ -398,18 +484,36 @@ function LivePage() {
         </Stack>
 
         <Stack gap="sm">
-          <Group justify="space-between" align="center">
+          <Group justify="space-between" align="center" wrap="wrap">
             <Group gap="xs">
               <IconBroadcast size="1.25rem" />
               <Title order={4}>{t("Live.Broadcasts.Title")}</Title>
             </Group>
-            <Group gap="xs">
+            <Group gap="xs" wrap="wrap">
               <TextInput
                 size="xs"
                 placeholder={t("Live.Broadcasts.Search")}
                 leftSection={<IconSearch size="0.875rem" />}
                 value={search}
                 onChange={(event) => setSearch(event.currentTarget.value)}
+              />
+              <Select
+                size="xs"
+                w={160}
+                aria-label={t("Live.Filters.Variant")}
+                value={broadcastVariant}
+                onChange={(value) => setBroadcastVariant(value ?? "all")}
+                data={variantOptions}
+                allowDeselect={false}
+              />
+              <Select
+                size="xs"
+                w={150}
+                aria-label={t("Live.Filters.TimeControl")}
+                value={broadcastTimeControl}
+                onChange={(value) => setBroadcastTimeControl(value ?? "all")}
+                data={broadcastTimeControlOptions}
+                allowDeselect={false}
               />
               <Select
                 size="xs"
@@ -424,9 +528,13 @@ function LivePage() {
             </Group>
           </Group>
 
-          {filteredBroadcasts.length === 0 ? (
+          {broadcasts.length === 0 ? (
             <Text size="sm" c="dimmed">
               {t("Live.Broadcasts.Empty")}
+            </Text>
+          ) : filteredBroadcasts.length === 0 ? (
+            <Text size="sm" c="dimmed">
+              {t("Live.Filters.NoMatches")}
             </Text>
           ) : (
             <Accordion
