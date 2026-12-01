@@ -326,6 +326,39 @@ function LivePage() {
         </Stack>
 
         <Stack gap="sm">
+          <Group gap="xs">
+            <IconBroadcast size="1.25rem" />
+            <Title order={4}>{t("Live.Chesscom.Title")}</Title>
+          </Group>
+          <Text size="sm" c="dimmed">
+            {t("Live.Chesscom.Hint")}
+          </Text>
+          <Group align="flex-start" wrap="nowrap">
+            <TextInput
+              flex={1}
+              placeholder={t("Live.Chesscom.Placeholder")}
+              value={chesscomInput}
+              error={chesscomError}
+              onChange={(event) => {
+                setChesscomInput(event.currentTarget.value);
+                if (chesscomError) setChesscomError(null);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") watchChesscom();
+              }}
+            />
+            <Button
+              variant="light"
+              leftSection={<IconPlayerPlay size="0.875rem" />}
+              loading={openingGame?.startsWith("chesscom:")}
+              onClick={watchChesscom}
+            >
+              {t("Live.Watch")}
+            </Button>
+          </Group>
+        </Stack>
+
+        <Stack gap="sm">
           <Group justify="space-between" align="center">
             <Group gap="xs">
               <IconBroadcast size="1.25rem" />
@@ -449,39 +482,6 @@ function LivePage() {
               })}
             </Accordion>
           )}
-        </Stack>
-
-        <Stack gap="sm">
-          <Group gap="xs">
-            <IconBroadcast size="1.25rem" />
-            <Title order={4}>{t("Live.Chesscom.Title")}</Title>
-          </Group>
-          <Text size="sm" c="dimmed">
-            {t("Live.Chesscom.Hint")}
-          </Text>
-          <Group align="flex-start" wrap="nowrap">
-            <TextInput
-              flex={1}
-              placeholder={t("Live.Chesscom.Placeholder")}
-              value={chesscomInput}
-              error={chesscomError}
-              onChange={(event) => {
-                setChesscomInput(event.currentTarget.value);
-                if (chesscomError) setChesscomError(null);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") watchChesscom();
-              }}
-            />
-            <Button
-              variant="light"
-              leftSection={<IconPlayerPlay size="0.875rem" />}
-              loading={openingGame?.startsWith("chesscom:")}
-              onClick={watchChesscom}
-            >
-              {t("Live.Watch")}
-            </Button>
-          </Group>
         </Stack>
       </Stack>
     </ScrollArea>
