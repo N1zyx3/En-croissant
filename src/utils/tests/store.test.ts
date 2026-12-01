@@ -559,7 +559,8 @@ test("should handle addAnalysis", () => {
             children: [
                 {
                     ...treeE4D5().root.children[0],
-                    annotations: ["□"],
+                    annotations: [],
+                    moveQuality: "best",
                     score: {
                         value: {
                             type: "cp",

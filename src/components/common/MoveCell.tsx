@@ -5,11 +5,16 @@ import type { ReactNode, RefObject } from "react";
 import { currentShowCommentsAtom, moveNotationTypeAtom } from "@/state/atoms";
 import MoveQualityIcon from "@/components/common/MoveQualityIcon";
 import { ANNOTATION_INFO, type Annotation, addPieceSymbol } from "@/utils/annotation";
-import { getMoveQualityForAnnotation } from "@/utils/moveIcons";
+import {
+  getMoveQualityForAnnotation,
+  MOVE_QUALITY_COLOR,
+  type MoveQuality,
+} from "@/utils/moveIcons";
 import classes from "./MoveCell.module.css";
 
 interface MoveCellProps {
   annotations: Annotation[];
+  moveQuality?: MoveQuality;
   isStart: boolean;
   isCurrentVariation: boolean;
   move: string;
@@ -26,7 +31,10 @@ function MoveCell(props: MoveCellProps) {
   const [showComments] = useAtom(currentShowCommentsAtom);
   const visualAnnotation = showComments ? props.annotations[0] : "";
 
-  const color = ANNOTATION_INFO[visualAnnotation]?.color || "gray";
+  const color =
+    (showComments && props.moveQuality
+      ? MOVE_QUALITY_COLOR[props.moveQuality]
+      : ANNOTATION_INFO[visualAnnotation]?.color) || "gray";
   const theme = useMantineTheme();
   const hoverOpacity = props.isCurrentVariation ? 0.25 : 0.1;
   let baseLight = theme.colors.gray[8];
@@ -69,7 +77,16 @@ function MoveCell(props: MoveCellProps) {
       <Box component="span" className={classes.moveText}>
         {props.isStart && <IconFlag style={{ marginRight: 5 }} size="0.875rem" />}
         {moveNotationType === "symbols" ? addPieceSymbol(props.move) : props.move}
-        {showComments && props.book && (
+        {showComments && props.moveQuality && (
+          <MoveQualityIcon
+            quality={props.moveQuality}
+            alt={props.moveQuality}
+            w={16}
+            h={16}
+            style={{ marginLeft: 2, flexShrink: 0 }}
+          />
+        )}
+        {showComments && !props.moveQuality && props.book && (
           <MoveQualityIcon
             quality="book"
             alt="Book"
@@ -81,6 +98,9 @@ function MoveCell(props: MoveCellProps) {
         {showComments &&
           props.annotations.map((annotation) => {
             const moveQuality = getMoveQualityForAnnotation(annotation);
+            // A computed quality already renders the move-quality icon, so the
+            // matching PGN annotation would only duplicate it.
+            if (props.moveQuality && moveQuality) return null;
             return moveQuality ? (
               <MoveQualityIcon
                 key={annotation}

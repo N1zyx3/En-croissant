@@ -1,4 +1,4 @@
-import { makeUci } from "chessops";
+import { isNormal, makeUci } from "chessops";
 import { useAtom, useAtomValue } from "jotai";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
@@ -6,7 +6,8 @@ import type { BestMoves } from "@/bindings";
 import { engineMovesFamily, enginesAtom, tabEngineSettingsFamily } from "@/state/atoms";
 import { isBasicAnnotation } from "@/utils/annotation";
 import type { Engine } from "@/utils/engines";
-import { getAnnotation } from "@/utils/score";
+import { getMoveQuality } from "@/utils/moveQuality";
+import { getOpeningName } from "@/utils/openings";
 import type { Tab } from "@/utils/tabs";
 import type { TreeNode } from "@/utils/treeReducer";
 import { TreeStateContext } from "../common/TreeStateContext";
@@ -62,7 +63,7 @@ function LiveAnnotator({ tab }: { tab: Tab }) {
   const store = useContext(TreeStateContext)!;
   const engines = useAtomValue(enginesAtom) ?? [];
   const root = useStore(store, (s) => s.root);
-  const annotateNode = useStore(store, (s) => s.annotateNode);
+  const setMoveQuality = useStore(store, (s) => s.setMoveQuality);
 
   const linesRef = useRef(new Map<string, Map<string, BestMoves[]>>());
   const [linesVersion, setLinesVersion] = useState(0);
@@ -132,21 +133,23 @@ function LiveAnnotator({ tab }: { tab: Tab }) {
       if (!nextScore) continue;
 
       const color = entry.node.halfMoves % 2 === 1 ? "white" : "black";
-      const annotation = getAnnotation(
-        previousLines[0].score.value,
-        nextScore,
+      const quality = getMoveQuality({
+        previousScore: previousLines[0].score.value,
+        currentScore: nextScore,
         color,
-        previousLines,
-        false,
-        entry.node.san ?? "",
-      );
+        previousMoves: previousLines,
+        move: entry.node.san,
+        isBook: !!getOpeningName(entry.node.fen),
+        isCheckmate: !!entry.node.san?.includes("#"),
+        isPromotion: !!entry.node.move && isNormal(entry.node.move) && !!entry.node.move.promotion,
+      });
 
       processedRef.current.add(entry.node);
-      if (annotation) {
-        annotateNode(annotation, entry.path);
+      if (quality) {
+        setMoveQuality(quality, entry.path);
       }
     }
-  }, [root, linesVersion, annotateNode, store]);
+  }, [root, linesVersion, setMoveQuality, store]);
 
   return (
     <>

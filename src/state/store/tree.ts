@@ -5,7 +5,7 @@ import { makeSan, parseSan } from "chessops/san";
 import { type Draft, produce } from "immer";
 import { createStore, type StateCreator } from "zustand";
 import { persist } from "zustand/middleware";
-import type { BestMoves, Outcome, Score } from "@/bindings";
+import type { BestMoves, Outcome, Score, ScoreValue } from "@/bindings";
 import { createDebouncedSessionStorage } from "./debouncedStorage";
 import {
     ANNOTATION_INFO,
@@ -16,8 +16,9 @@ import {
 import { getPGN } from "@/utils/chess";
 import { parseSanOrUci, positionFromFen } from "@/utils/chessops";
 import { isPrefix } from "@/utils/misc";
+import { getMoveQualityForAnnotation, type MoveQuality } from "@/utils/moveIcons";
+import { getMoveQuality } from "@/utils/moveQuality";
 import { getOpeningName } from "@/utils/openings";
-import { getAnnotation } from "@/utils/score";
 import { playSound } from "@/utils/sound";
 import {
     createNode,
@@ -46,6 +47,7 @@ export interface TreeStoreState extends TreeState {
     previousBranching: () => void;
 
     goToAnnotation: (annotation: Annotation, color: "white" | "black") => void;
+    goToMoveQuality: (quality: MoveQuality, color: "white" | "black") => void;
 
     makeMove: (args: {
         payload: string | Move;
@@ -68,6 +70,7 @@ export interface TreeStoreState extends TreeState {
 
     setAnnotation: (payload: Annotation) => void;
     annotateNode: (payload: Annotation, path?: number[]) => void;
+    setMoveQuality: (quality: MoveQuality, path?: number[]) => void;
     setComment: (payload: string) => void;
     setHeaders: (payload: GameHeaders) => void;
     setResult: (payload: Outcome) => void;
@@ -151,7 +154,11 @@ export const createTreeStore = (id?: string, initialTree?: TreeState) => {
                 const child = node.children[childIndex];
                 const san = child.san;
                 if (!san) return state;
-                playSound(san.includes("x"), san.includes("+"), child.annotations.includes("!!"));
+                playSound(
+                    san.includes("x"),
+                    san.includes("+"),
+                    child.moveQuality === "brilliant" || child.annotations.includes("!!"),
+                );
                 return {
                     ...state,
                     position: [...state.position, childIndex],
@@ -183,6 +190,37 @@ export const createTreeStore = (id?: string, initialTree?: TreeState) => {
                             node.annotations.includes(annotation) &&
                             node.halfMoves % 2 === colorN
                         ) {
+                            break;
+                        }
+                    }
+
+                    state.position = p;
+                }),
+            ),
+
+        goToMoveQuality: (quality, color) =>
+            set(
+                produce((state) => {
+                    const colorN = color === "white" ? 1 : 0;
+
+                    let p: number[] = state.position;
+                    let node = getNodeAtPath(state.root, p);
+                    while (true) {
+                        if (node.children.length === 0) {
+                            p = [];
+                        } else {
+                            p.push(0);
+                        }
+
+                        node = getNodeAtPath(state.root, p);
+
+                        const nodeQuality =
+                            node.moveQuality ??
+                            node.annotations
+                                .map(getMoveQualityForAnnotation)
+                                .find((candidate) => candidate !== undefined);
+
+                        if (nodeQuality === quality && node.halfMoves % 2 === colorN) {
                             break;
                         }
                     }
@@ -462,6 +500,17 @@ export const createTreeStore = (id?: string, initialTree?: TreeState) => {
                     node.annotations = withBasicAnnotation(node.annotations, payload);
                 }),
             ),
+        setMoveQuality: (quality, path) =>
+            set(
+                produce((state) => {
+                    const node = getNodeAtPath(state.root, path ?? state.position);
+                    if (!node) {
+                        return;
+                    }
+                    state.dirty = true;
+                    node.moveQuality = quality;
+                }),
+            ),
         setComment: (payload) =>
             set(
                 produce((state) => {
@@ -575,7 +624,10 @@ function makeMove({
     const san = makeSan(pos, move);
     if (san === "--") return; // invalid move
     const i = moveNode.children.findIndex((n) => n.san === san);
-    const brilliant = i !== -1 && moveNode.children[i].annotations.includes("!!");
+    const brilliant =
+        i !== -1 &&
+        (moveNode.children[i].moveQuality === "brilliant" ||
+            moveNode.children[i].annotations.includes("!!"));
     pos.play(move);
     if (sound) {
         playSound(san.includes("x"), san.includes("+"), brilliant);
@@ -746,102 +798,104 @@ function addAnalysis(
             if (analysis[i].best.length > 0) {
                 cur.score = analysis[i].best[0].score;
 
-                // Known opening moves are marked with the book icon instead of a
-                // move-quality annotation: the engine verdict is irrelevant while
-                // the line is still following theory.
-                if (!openingName) {
-                    let prevScore = null;
-                    let prevMoves: BestMoves[] = [];
-                    if (i > 0) {
-                        prevScore = analysis[i - 1].best[0].score;
-                        prevMoves = analysis[i - 1].best;
+                let prevScore: ScoreValue | null = null;
+                let prevMoves: BestMoves[] = [];
+                if (i > 0) {
+                    prevScore = analysis[i - 1].best[0]?.score?.value ?? null;
+                    prevMoves = analysis[i - 1].best;
+                }
+                const curScore = analysis[i].best[0].score;
+                const color = cur.halfMoves % 2 === 1 ? "white" : "black";
+                const quality = getMoveQuality({
+                    previousScore: prevScore,
+                    currentScore: curScore.value,
+                    color,
+                    previousMoves: prevMoves,
+                    move: cur.san,
+                    isSacrifice: analysis[i].is_sacrifice,
+                    isBook: !!openingName,
+                    isCheckmate: !!cur.san?.includes("#"),
+                    isPromotion: !!cur.move && isNormal(cur.move) && !!cur.move.promotion,
+                });
+                if (i > 0) {
+                    if (quality) {
+                        cur.moveQuality = quality;
+                    } else {
+                        delete cur.moveQuality;
                     }
-                    const curScore = analysis[i].best[0].score;
-                    const color = cur.halfMoves % 2 === 1 ? "white" : "black";
-                    const annotation = getAnnotation(
-                        prevScore?.value || null,
-                        curScore.value,
-                        color,
-                        prevMoves,
-                        analysis[i].is_sacrifice,
-                        cur.san || "",
-                    );
-                    if (annotation) {
-                        cur.annotations = withBasicAnnotation(cur.annotations, annotation);
+                }
 
-                        if (
-                            options?.showVariations &&
-                            (annotation === "??" || annotation === "?" || annotation === "?!") &&
-                            parent &&
-                            i > 0 &&
-                            analysis[i - 1].best.length > 0
-                        ) {
-                            const bestMoveUci = analysis[i - 1].best[0].uciMoves[0];
-                            const [parentPos] = positionFromFen(parent.fen);
-                            if (parentPos) {
-                                const bestMove = parseUci(bestMoveUci);
-                                if (bestMove) {
-                                    const existingChild = parent.children.find(
-                                        (c) =>
-                                            c.move &&
-                                            isNormal(c.move) &&
-                                            isNormal(bestMove) &&
-                                            c.move.from === bestMove.from &&
-                                            c.move.to === bestMove.to &&
-                                            c.move.promotion === bestMove.promotion,
-                                    );
+                if (quality) {
+                    if (
+                        options?.showVariations &&
+                        (quality === "blunder" ||
+                            quality === "mistake" ||
+                            quality === "miss" ||
+                            quality === "missed-win") &&
+                        parent &&
+                        i > 0 &&
+                        analysis[i - 1].best.length > 0
+                    ) {
+                        const bestMoveUci = analysis[i - 1].best[0].uciMoves[0];
+                        const [parentPos] = positionFromFen(parent.fen);
+                        if (parentPos) {
+                            const bestMove = parseUci(bestMoveUci);
+                            if (bestMove) {
+                                const existingChild = parent.children.find(
+                                    (c) =>
+                                        c.move &&
+                                        isNormal(c.move) &&
+                                        isNormal(bestMove) &&
+                                        c.move.from === bestMove.from &&
+                                        c.move.to === bestMove.to &&
+                                        c.move.promotion === bestMove.promotion,
+                                );
 
-                                    if (!existingChild) {
-                                        const san = makeSan(parentPos, bestMove);
-                                        parentPos.play(bestMove);
-                                        const newFen = makeFen(parentPos.toSetup());
-                                        const variationNode = createNode({
-                                            fen: newFen,
-                                            move: bestMove,
-                                            san,
-                                            halfMoves: parent.halfMoves + 1,
-                                        });
+                                if (!existingChild) {
+                                    const san = makeSan(parentPos, bestMove);
+                                    parentPos.play(bestMove);
+                                    const newFen = makeFen(parentPos.toSetup());
+                                    const variationNode = createNode({
+                                        fen: newFen,
+                                        move: bestMove,
+                                        san,
+                                        halfMoves: parent.halfMoves + 1,
+                                    });
 
-                                        let currentVarNode = variationNode;
-                                        const currentVarPos = parentPos;
+                                    let currentVarNode = variationNode;
+                                    const currentVarPos = parentPos;
 
-                                        const pv = analysis[i - 1].best[0].uciMoves;
-                                        if (pv.length > 1) {
-                                            for (let j = 1; j < Math.min(pv.length, 10); j++) {
-                                                const nextMoveUci = pv[j];
-                                                const nextMove = parseUci(nextMoveUci);
-                                                if (nextMove) {
-                                                    const nextSan = makeSan(
-                                                        currentVarPos,
-                                                        nextMove,
-                                                    );
-                                                    currentVarPos.play(nextMove);
-                                                    const nextFen = makeFen(
-                                                        currentVarPos.toSetup(),
-                                                    );
-                                                    const nextNode = createNode({
-                                                        fen: nextFen,
-                                                        move: nextMove,
-                                                        san: nextSan,
-                                                        halfMoves: currentVarNode.halfMoves + 1,
-                                                    });
-                                                    currentVarNode.children.push(nextNode);
-                                                    currentVarNode = nextNode;
-                                                }
+                                    const pv = analysis[i - 1].best[0].uciMoves;
+                                    if (pv.length > 1) {
+                                        for (let j = 1; j < Math.min(pv.length, 10); j++) {
+                                            const nextMoveUci = pv[j];
+                                            const nextMove = parseUci(nextMoveUci);
+                                            if (nextMove) {
+                                                const nextSan = makeSan(currentVarPos, nextMove);
+                                                currentVarPos.play(nextMove);
+                                                const nextFen = makeFen(currentVarPos.toSetup());
+                                                const nextNode = createNode({
+                                                    fen: nextFen,
+                                                    move: nextMove,
+                                                    san: nextSan,
+                                                    halfMoves: currentVarNode.halfMoves + 1,
+                                                });
+                                                currentVarNode.children.push(nextNode);
+                                                currentVarNode = nextNode;
                                             }
                                         }
-
-                                        parent.children.push(variationNode);
                                     }
+
+                                    parent.children.push(variationNode);
                                 }
                             }
                         }
                     }
-                    if (analysis[i].novelty) {
-                        cur.annotations = [...cur.annotations, "N"];
-                    }
-                    cur.annotations = sortAnnotations(cur.annotations);
                 }
+                if (analysis[i].novelty && !openingName) {
+                    cur.annotations = [...cur.annotations, "N"];
+                }
+                cur.annotations = sortAnnotations(cur.annotations);
             }
         }
         parent = cur;

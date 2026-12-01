@@ -102,6 +102,46 @@ export function pickHighestPriorityMoveQuality(
     return best;
 }
 
+export const MOVE_QUALITY_NAME: Record<MoveQuality, string> = {
+    brilliant: "Brilliant",
+    great: "Great",
+    best: "Best",
+    excellent: "Excellent",
+    mistake: "Mistake",
+    miss: "Miss",
+    "missed-win": "Missed win",
+    blunder: "Blunder",
+    book: "Book",
+    correct: "Correct",
+    inaccuracy: "Inaccuracy",
+};
+
+/** i18n keys for the qualities that are listed in the game report. */
+export const MOVE_QUALITY_TRANSLATION_KEY: Record<SummaryMoveQuality, string> = {
+    brilliant: "Brilliant",
+    great: "Great",
+    best: "Best",
+    excellent: "Excellent",
+    mistake: "Mistake",
+    miss: "Miss",
+    "missed-win": "MissedWin",
+    blunder: "Blunder",
+};
+
+export const MOVE_QUALITY_COLOR: Record<MoveQuality, string> = {
+    brilliant: "teal",
+    great: "great",
+    best: "lime",
+    excellent: "green",
+    mistake: "orange",
+    miss: "red",
+    "missed-win": "red",
+    blunder: "red",
+    book: "gray",
+    correct: "lime",
+    inaccuracy: "yellow",
+};
+
 export const MOVE_QUALITY_ICON: Record<MoveQuality, string> = {
     brilliant: "/moves/move-brilliant.png",
     great: "/moves/move-great.png",
@@ -135,4 +175,24 @@ export const ANNOTATION_MOVE_QUALITY: Partial<Record<Annotation, MoveQuality>> =
 
 export function getMoveQualityForAnnotation(annotation: Annotation): MoveQuality | undefined {
     return ANNOTATION_MOVE_QUALITY[annotation];
+}
+
+/**
+ * The annotation glyph used when exporting a computed quality to PGN.
+ *
+ * Qualities without a standard NAG (`excellent`, `correct`, `missed-win`,
+ * `book`) are left unannotated.
+ */
+export const MOVE_QUALITY_ANNOTATION: Partial<Record<MoveQuality, Annotation>> = {
+    brilliant: "!!",
+    great: "!",
+    best: "□",
+    mistake: "?",
+    miss: "⊗",
+    blunder: "??",
+    inaccuracy: "?!",
+};
+
+export function getAnnotationForMoveQuality(quality: MoveQuality): Annotation | undefined {
+    return MOVE_QUALITY_ANNOTATION[quality];
 }

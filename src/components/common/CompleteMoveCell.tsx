@@ -18,6 +18,7 @@ import Comment from "@/components/common/Comment";
 import { useDeleteMove } from "@/hooks/useDeleteMove";
 import { currentTabAtom } from "@/state/atoms";
 import type { Annotation } from "@/utils/annotation";
+import type { MoveQuality } from "@/utils/moveIcons";
 import { hasMorePriority, stripClock } from "@/utils/chess";
 import { getTabFile } from "@/utils/tabs";
 import { type TreeNode, treeIterator } from "@/utils/treeReducer";
@@ -142,10 +143,12 @@ function CompleteMoveCell({
   targetRef,
   tableLayout,
   scoreText,
+  moveQuality,
 }: {
   halfMoves: number;
   comment: string;
   annotations: Annotation[];
+  moveQuality?: MoveQuality;
   book?: boolean;
   showComments: boolean;
   move?: string | null;
@@ -179,6 +182,7 @@ function CompleteMoveCell({
       ref={ref as RefObject<HTMLButtonElement>}
       move={move!}
       annotations={annotations}
+      moveQuality={moveQuality}
       book={book}
       isStart={isStart}
       isCurrentVariation={isCurrentVariation}
@@ -239,6 +243,7 @@ export default memo(CompleteMoveCell, (prev, next) => {
     prev.fen === next.fen &&
     prev.comment === next.comment &&
     equal(prev.annotations, next.annotations) &&
+    prev.moveQuality === next.moveQuality &&
     prev.book === next.book &&
     prev.showComments === next.showComments &&
     prev.first === next.first &&

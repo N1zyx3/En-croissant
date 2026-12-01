@@ -215,6 +215,7 @@ const RenderVariationTree = memo(
               <CompleteMoveCell
                 targetRef={targetRef}
                 annotations={variation.annotations}
+                moveQuality={variation.moveQuality}
                 comment={variation.comment}
                 book={variation.book}
                 halfMoves={variation.halfMoves}
@@ -237,6 +238,7 @@ const RenderVariationTree = memo(
           <CompleteMoveCell
             targetRef={targetRef}
             annotations={variations[0].annotations}
+            moveQuality={variations[0].moveQuality}
             comment={variations[0].comment}
             book={variations[0].book}
             halfMoves={variations[0].halfMoves}
@@ -543,6 +545,7 @@ function RowSegment({
           <CompleteMoveCell
             targetRef={targetRef}
             annotations={white.annotations}
+            moveQuality={white.moveQuality}
             comment={white.comment}
             book={white.book}
             halfMoves={white.halfMoves}
@@ -564,6 +567,7 @@ function RowSegment({
           <CompleteMoveCell
             targetRef={targetRef}
             annotations={black.annotations}
+            moveQuality={black.moveQuality}
             comment={black.comment}
             book={black.book}
             halfMoves={black.halfMoves}

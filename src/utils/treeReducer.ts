@@ -3,6 +3,7 @@ import type { Move } from "chessops";
 import { INITIAL_FEN } from "chessops/fen";
 import type { Outcome, Score } from "@/bindings";
 import type { Annotation } from "./annotation";
+import type { MoveQuality } from "./moveIcons";
 import { positionFromFen } from "./chessops";
 
 export interface TreeState {
@@ -23,6 +24,8 @@ export interface TreeNode {
     halfMoves: number;
     shapes: DrawShape[];
     annotations: Annotation[];
+    // Move quality computed by the analysis engine (not imported from PGN).
+    moveQuality?: MoveQuality;
     comment: string;
     // True when the move that produced this position is in the opening book.
     book?: boolean;

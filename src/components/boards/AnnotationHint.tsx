@@ -4,22 +4,24 @@ import type { ReactNode } from "react";
 import MoveQualityIcon from "@/components/common/MoveQualityIcon";
 import { ANNOTATION_INFO, type Annotation } from "@/utils/annotation";
 import { squareToCoordinates } from "@/utils/chessops";
-import { getMoveQualityForAnnotation } from "@/utils/moveIcons";
+import { getMoveQualityForAnnotation, type MoveQuality } from "@/utils/moveIcons";
 
 export default function AnnotationHint({
   square,
   annotation,
   orientation,
   book,
+  quality,
 }: {
   square: Square;
   annotation: Annotation;
   orientation: Color;
   book?: boolean;
+  quality?: MoveQuality;
 }) {
   const { file, rank } = squareToCoordinates(square, orientation);
   const color = ANNOTATION_INFO[annotation]?.color || "gray";
-  const moveQuality = book ? "book" : getMoveQualityForAnnotation(annotation);
+  const moveQuality = quality ?? (book ? "book" : getMoveQualityForAnnotation(annotation));
 
   return (
     <Box

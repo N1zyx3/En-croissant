@@ -50,6 +50,7 @@ import {
 import { keyMapAtom } from "@/state/keybinds";
 import classes from "@/styles/Chessboard.module.css";
 import { ANNOTATION_INFO, isBasicAnnotation } from "@/utils/annotation";
+import { isSummaryMoveQuality, MOVE_QUALITY_COLOR } from "@/utils/moveIcons";
 import { getMoveDestination, getVariationLine } from "@/utils/chess";
 import { chessopsError, forceEnPassant, positionFromFen } from "@/utils/chessops";
 import { getTabFile, getTabGameNumber } from "@/utils/tabs";
@@ -344,7 +345,10 @@ function Board({
   }, [practiceLock, editingMode, movable, turn]);
 
   const theme = useMantineTheme();
-  const color = ANNOTATION_INFO[currentNode.annotations[0]]?.color || "gray";
+  const moveQuality = currentNode.moveQuality;
+  const qualityColor = moveQuality ? MOVE_QUALITY_COLOR[moveQuality] : undefined;
+  const annotationColor = ANNOTATION_INFO[currentNode.annotations[0]]?.color;
+  const color = qualityColor ?? annotationColor ?? "gray";
   const lightColor = theme.colors[color][6];
   const darkColor = theme.colors[color][8];
 
@@ -352,6 +356,7 @@ function Board({
   const [snapArrows] = useAtom(snapArrowsAtom);
   const showComments = useAtomValue(currentShowCommentsAtom);
   const visualAnnotation = showComments ? currentNode.annotations[0] : "";
+  const qualityWins = showComments && !!moveQuality && isSummaryMoveQuality(moveQuality);
 
   const setBoardFen = useCallback(
     (fen: string) => {
@@ -435,7 +440,7 @@ function Board({
             gap="sm"
           >
             {showComments &&
-              (currentNode.annotations.length > 0 || currentNode.book) &&
+              (currentNode.annotations.length > 0 || currentNode.book || currentNode.moveQuality) &&
               currentNode.move &&
               square !== undefined && (
                 <Box pl="2.5rem" w="100%" h="100%" pos="absolute">
@@ -445,6 +450,7 @@ function Board({
                       square={square}
                       annotation={currentNode.annotations[0] ?? ""}
                       book={currentNode.book}
+                      quality={currentNode.moveQuality}
                     />
                   </Box>
                 </Box>
@@ -473,7 +479,7 @@ function Board({
             </Box>
             <Box
               style={
-                isBasicAnnotation(visualAnnotation)
+                isBasicAnnotation(visualAnnotation) || qualityWins
                   ? {
                       "--light-color": lightColor,
                       "--dark-color": darkColor,

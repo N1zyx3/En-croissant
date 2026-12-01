@@ -16,6 +16,13 @@ import { isPawns, parseComment } from "chessops/pgn";
 import { makeSan, parseSan } from "chessops/san";
 import { commands, type Outcome, type Score, type Token } from "@/bindings";
 import { ANNOTATION_INFO, isBasicAnnotation, NAG_INFO, sortAnnotations } from "./annotation";
+import {
+    getAnnotationForMoveQuality,
+    getMoveQualityForAnnotation,
+    isSummaryMoveQuality,
+    SUMMARY_MOVE_QUALITIES,
+    type SummaryMoveQuality,
+} from "./moveIcons";
 import { parseSanOrUci, positionFromFen } from "./chessops";
 import { harmonicMean, isPrefix, mean } from "./misc";
 import { formatScore, getAccuracy, getCPLoss, getEstimatedRating, INITIAL_SCORE } from "./score";
@@ -80,6 +87,13 @@ export function getMoveText(
         }
         moveText += tree.san;
         if (opt.glyphs) {
+            const qualityAnnotation =
+                tree.moveQuality && !tree.annotations.some(isBasicAnnotation)
+                    ? getAnnotationForMoveQuality(tree.moveQuality)
+                    : undefined;
+            if (qualityAnnotation) {
+                moveText += ` $${ANNOTATION_INFO[qualityAnnotation].nag}`;
+            }
             for (const annotation of tree.annotations) {
                 if (annotation === "") continue;
                 // Numeric glyphs remain unambiguous when a move has several.
@@ -590,26 +604,29 @@ type ColorMap<T> = {
     [key in Color]: T;
 };
 
-export function getGameStats(root: TreeNode) {
-    const whiteAnnotations = {
-        "??": 0,
-        "?": 0,
-        "?!": 0,
-        "!!": 0,
-        "‼": 0,
-        "!": 0,
-        "!?": 0,
-    };
+function emptyQualityCounts(): Record<SummaryMoveQuality, number> {
+    return Object.fromEntries(SUMMARY_MOVE_QUALITIES.map((quality) => [quality, 0])) as Record<
+        SummaryMoveQuality,
+        number
+    >;
+}
 
-    const blackAnnotations = {
-        "??": 0,
-        "?": 0,
-        "?!": 0,
-        "!!": 0,
-        "‼": 0,
-        "!": 0,
-        "!?": 0,
-    };
+function getNodeSummaryQuality(node: TreeNode): SummaryMoveQuality | undefined {
+    if (node.moveQuality) {
+        return isSummaryMoveQuality(node.moveQuality) ? node.moveQuality : undefined;
+    }
+    for (const annotation of node.annotations) {
+        const quality = getMoveQualityForAnnotation(annotation);
+        if (quality && isSummaryMoveQuality(quality)) {
+            return quality;
+        }
+    }
+    return undefined;
+}
+
+export function getGameStats(root: TreeNode) {
+    const whiteQualities = emptyQualityCounts();
+    const blackQualities = emptyQualityCounts();
 
     if (root.children.length === 0) {
         return {
@@ -619,8 +636,8 @@ export function getGameStats(root: TreeNode) {
             blackAccuracy: 0,
             whiteEstimatedRating: null,
             blackEstimatedRating: null,
-            whiteAnnotations,
-            blackAnnotations,
+            whiteQualities,
+            blackQualities,
         };
     }
 
@@ -636,13 +653,12 @@ export function getGameStats(root: TreeNode) {
     let node = root;
     while (node.children.length > 0) {
         node = node.children[0];
-        for (const annotation of node.annotations) {
-            if (isBasicAnnotation(annotation)) {
-                if (node.halfMoves % 2 === 1) {
-                    whiteAnnotations[annotation]++;
-                } else {
-                    blackAnnotations[annotation]++;
-                }
+        const quality = getNodeSummaryQuality(node);
+        if (quality) {
+            if (node.halfMoves % 2 === 1) {
+                whiteQualities[quality]++;
+            } else {
+                blackQualities[quality]++;
             }
         }
         const color = node.halfMoves % 2 === 1 ? "white" : "black";
@@ -664,8 +680,8 @@ export function getGameStats(root: TreeNode) {
         blackAccuracy,
         whiteEstimatedRating: getEstimatedRating(whiteAccuracy),
         blackEstimatedRating: getEstimatedRating(blackAccuracy),
-        whiteAnnotations,
-        blackAnnotations,
+        whiteQualities,
+        blackQualities,
     };
 }
 

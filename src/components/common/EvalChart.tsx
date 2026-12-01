@@ -18,6 +18,12 @@ import { useStore } from "zustand";
 import { reportTypeAtom } from "@/state/atoms";
 import { ANNOTATION_INFO, isBasicAnnotation } from "@/utils/annotation";
 import { positionFromFen } from "@/utils/chessops";
+import {
+  getMoveQualityForAnnotation,
+  isSummaryMoveQuality,
+  MOVE_QUALITY_COLOR,
+  type MoveQuality,
+} from "@/utils/moveIcons";
 import { skipWhile, takeWhile } from "@/utils/misc";
 import { getGamePhases } from "@/utils/phase";
 import { formatScore } from "@/utils/score";
@@ -38,6 +44,7 @@ type DataPoint = {
   movePath: number[];
   color: string;
   annotation?: string;
+  quality?: MoveQuality;
   White: number;
   Draw: number;
   Black: number;
@@ -110,6 +117,12 @@ function EvalChart(props: EvalChartProps) {
       const [pos] = positionFromFen(currentNode.node.fen);
       const wdl = currentNode.node.score?.wdl;
 
+      const quality =
+        currentNode.node.moveQuality ??
+        currentNode.node.annotations
+          .map(getMoveQualityForAnnotation)
+          .find((candidate) => candidate !== undefined);
+
       yield {
         name: `${Math.ceil(currentNode.node.halfMoves / 2)}.${
           pos?.turn === "black" ? "" : ".."
@@ -118,8 +131,12 @@ function EvalChart(props: EvalChartProps) {
         wdlText: getEvalText(currentNode.node, "wdl"),
         yValue: yValue ?? "none",
         movePath: currentNode.position,
-        color: ANNOTATION_INFO[currentNode.node.annotations[0]]?.color || "gray",
+        color:
+          (quality ? MOVE_QUALITY_COLOR[quality] : undefined) ??
+          ANNOTATION_INFO[currentNode.node.annotations[0]]?.color ??
+          "gray",
         annotation: currentNode.node.annotations[0],
+        quality,
         White: wdl ? wdl[0] : 0,
         Draw: wdl ? wdl[1] : 0,
         Black: wdl ? wdl[2] : 0,
@@ -323,7 +340,15 @@ function CustomTooltip({
 
 function CustomDot(props: { cx?: number; cy?: number; payload?: any }) {
   const { cx, cy, payload } = props;
-  if (!payload || !payload.annotation || !isBasicAnnotation(payload.annotation)) return null;
+  if (!payload) return null;
+  const quality: MoveQuality | undefined = payload.quality;
+  const annotationMarks = payload.annotation && isBasicAnnotation(payload.annotation) && !quality;
+  const qualityMarks =
+    quality !== undefined &&
+    quality !== "book" &&
+    quality !== "correct" &&
+    (isSummaryMoveQuality(quality) || quality === "inaccuracy");
+  if (!annotationMarks && !qualityMarks) return null;
   return (
     <circle
       cx={cx}
