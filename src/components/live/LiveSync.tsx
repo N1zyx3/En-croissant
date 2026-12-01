@@ -1,6 +1,6 @@
-import { makeUci } from "chessops";
+import { makeUci, type Move } from "chessops";
 import { useAtom } from "jotai";
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useRef } from "react";
 import {
   followLiveFamily,
   livePollIntervalFamily,
@@ -16,6 +16,17 @@ import type { TreeNode } from "@/utils/treeReducer";
 import { TreeStateContext } from "../common/TreeStateContext";
 
 type MainlineNode = { node: TreeNode; uci: string };
+type QueuedMove = { move: Move; uci: string; clock?: number };
+
+// New plies are revealed one by one instead of jumping several moves at once.
+// Large backlogs are sped up so the board can catch up.
+const MOVE_REVEAL_DELAY = 250;
+const FAST_MOVE_REVEAL_DELAY = 100;
+const FAST_REVEAL_BACKLOG = 8;
+
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 function getMainlineNodes(root: TreeNode): MainlineNode[] {
   const nodes: MainlineNode[] = [];
@@ -71,6 +82,11 @@ function LiveSync({ tab }: { tab: Tab }) {
   const [refreshNonce] = useAtom(liveRefreshFamily(tab.value));
   const [, setStatus] = useAtom(liveStatusFamily(tab.value));
 
+  const followLiveRef = useRef(followLive);
+  useEffect(() => {
+    followLiveRef.current = followLive;
+  }, [followLive]);
+
   const sourceKey = JSON.stringify(tab.liveSource ?? null);
 
   useEffect(() => {
@@ -82,6 +98,33 @@ function LiveSync({ tab }: { tab: Tab }) {
     let cancelled = false;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let draining = false;
+    const queue: QueuedMove[] = [];
+
+    async function drainQueue() {
+      if (draining) return;
+      draining = true;
+      try {
+        while (!cancelled && queue.length > 0) {
+          const entry = queue.shift()!;
+          store.getState().appendMove({
+            payload: entry.move,
+            clock: entry.clock,
+            changePosition: followLiveRef.current,
+          });
+
+          // Only pace the animation when the board is following the game and
+          // more moves are waiting. Otherwise there is nothing to show.
+          if (!cancelled && followLiveRef.current && queue.length > 0) {
+            await wait(
+              queue.length > FAST_REVEAL_BACKLOG ? FAST_MOVE_REVEAL_DELAY : MOVE_REVEAL_DELAY,
+            );
+          }
+        }
+      } finally {
+        draining = false;
+      }
+    }
 
     async function poll() {
       if (cancelled || stopped) return;
@@ -97,16 +140,19 @@ function LiveSync({ tab }: { tab: Tab }) {
         const remoteNodes = getMainlineNodes(remoteTree.root);
 
         const localUci = localNodes.map((entry) => entry.uci);
+        const queuedUci = queue.map((entry) => entry.uci);
+        const expectedUci = [...localUci, ...queuedUci];
         const remoteUci = remoteNodes.map((entry) => entry.uci);
 
-        if (remoteUci.length >= localUci.length && isPrefix(localUci, remoteUci)) {
-          for (const entry of remoteNodes.slice(localUci.length)) {
-            store.getState().appendMove({
-              payload: entry.node.move!,
+        if (remoteUci.length >= expectedUci.length && isPrefix(expectedUci, remoteUci)) {
+          for (const entry of remoteNodes.slice(expectedUci.length)) {
+            queue.push({
+              move: entry.node.move!,
+              uci: entry.uci,
               clock: entry.node.clock !== undefined ? entry.node.clock * 1000 : undefined,
-              changePosition: followLive,
             });
           }
+          void drainQueue();
         }
 
         const finished = remoteTree.headers.result !== "*";
@@ -139,7 +185,7 @@ function LiveSync({ tab }: { tab: Tab }) {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [sourceKey, refreshNonce, pollInterval, followLive, store, tab, setStatus]);
+  }, [sourceKey, refreshNonce, pollInterval, store, tab, setStatus]);
 
   return null;
 }
