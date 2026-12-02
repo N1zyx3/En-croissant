@@ -444,6 +444,11 @@ export type LiveStatus = {
 export const followLiveFamily = atomFamily((_tab: string) => atom(true));
 export const currentFollowLiveAtom = tabValue(followLiveFamily);
 
+// When enabled, the live feed stops applying moves so the viewer can try their
+// own continuations on top of the current position.
+export const exploreLiveFamily = atomFamily((_tab: string) => atom(false));
+export const currentExploreLiveAtom = tabValue(exploreLiveFamily);
+
 export const livePollIntervalFamily = atomFamily((_tab: string) => atom(2000));
 export const currentLivePollIntervalAtom = tabValue(livePollIntervalFamily);
 

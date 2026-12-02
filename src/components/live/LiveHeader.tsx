@@ -5,6 +5,7 @@ import {
   IconChevronsRight,
   IconDeviceFloppy,
   IconRefresh,
+  IconWand,
   IconZoomCheck,
 } from "@tabler/icons-react";
 import { useAtom, useAtomValue } from "jotai";
@@ -43,6 +44,8 @@ function getSourceLabel(tab: Tab, t: (key: string, values?: Record<string, unkno
 
 function LiveHeader({
   tab,
+  exploring,
+  onToggleExplore,
   onAnalyze,
   onSavePgn,
   onRefresh,
@@ -50,6 +53,8 @@ function LiveHeader({
   onShowReport,
 }: {
   tab: Tab;
+  exploring: boolean;
+  onToggleExplore: () => void;
   onAnalyze: () => void;
   onSavePgn: () => void;
   onRefresh: () => void;
@@ -152,24 +157,35 @@ function LiveHeader({
           )}
         </Group>
 
-        <Group justify="space-between" wrap="nowrap">
+        <Group justify="space-between" wrap="nowrap" gap="xs">
           <Switch
             size="sm"
             checked={followLive}
             onChange={(event) => setFollowLive(event.currentTarget.checked)}
             label={t("Live.Follow")}
           />
-          <Button
-            size="compact-xs"
-            variant="default"
-            leftSection={<IconChevronsRight size="0.875rem" />}
-            onClick={() => {
-              setFollowLive(true);
-              goToEnd();
-            }}
-          >
-            {t("Live.LastMove")}
-          </Button>
+          <Group gap={4} wrap="nowrap">
+            <Button
+              size="compact-xs"
+              variant="default"
+              leftSection={<IconChevronsRight size="0.875rem" />}
+              onClick={() => {
+                setFollowLive(true);
+                goToEnd();
+              }}
+            >
+              {t("Live.LastMove")}
+            </Button>
+            <Button
+              size="compact-xs"
+              variant={exploring ? "filled" : "default"}
+              color={exploring ? "yellow" : undefined}
+              leftSection={<IconWand size="0.875rem" />}
+              onClick={onToggleExplore}
+            >
+              {exploring ? t("Live.Explore.Exit") : t("Live.Explore")}
+            </Button>
+          </Group>
         </Group>
 
         {!hasLoadedEngine && (

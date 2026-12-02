@@ -2,6 +2,7 @@ import { makeUci, type Move } from "chessops";
 import { useAtom } from "jotai";
 import { useContext, useEffect, useRef } from "react";
 import {
+  exploreLiveFamily,
   followLiveFamily,
   livePollIntervalFamily,
   liveRefreshFamily,
@@ -78,6 +79,7 @@ async function getLivePgn(tab: Tab): Promise<string> {
 function LiveSync({ tab }: { tab: Tab }) {
   const store = useContext(TreeStateContext)!;
   const [followLive] = useAtom(followLiveFamily(tab.value));
+  const [exploring] = useAtom(exploreLiveFamily(tab.value));
   const [pollInterval] = useAtom(livePollIntervalFamily(tab.value));
   const [refreshNonce] = useAtom(liveRefreshFamily(tab.value));
   const [, setStatus] = useAtom(liveStatusFamily(tab.value));
@@ -94,6 +96,10 @@ function LiveSync({ tab }: { tab: Tab }) {
       setStatus({ status: "error", message: "This tab has no live source" });
       return;
     }
+
+    // The viewer is trying their own line: stop fetching and let the board keep
+    // the explored position until they leave the mode.
+    if (exploring) return;
 
     let cancelled = false;
     let stopped = false;
@@ -185,7 +191,7 @@ function LiveSync({ tab }: { tab: Tab }) {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [sourceKey, refreshNonce, pollInterval, store, tab, setStatus]);
+  }, [sourceKey, refreshNonce, pollInterval, exploring, store, tab, setStatus]);
 
   return null;
 }

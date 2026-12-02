@@ -84,6 +84,7 @@ interface ChessboardProps {
   onMove?: (uci: string) => void;
   cgRef?: React.Ref<ChessgroundRef>;
   enablePremoves?: boolean;
+  alwaysShowDests?: boolean;
 }
 
 function Board({
@@ -99,6 +100,7 @@ function Board({
   onMove,
   cgRef,
   enablePremoves = false,
+  alwaysShowDests,
 }: ChessboardProps) {
   const { t } = useTranslation();
 
@@ -135,7 +137,8 @@ function Board({
   const [blackFideOpen, setBlackFideOpen] = useState(false);
 
   const moveInput = useAtomValue(moveInputAtom);
-  const showDests = useAtomValue(showDestsAtom);
+  const showDestsSetting = useAtomValue(showDestsAtom);
+  const showDests = alwaysShowDests ?? showDestsSetting;
   const moveHighlight = useAtomValue(moveHighlightAtom);
   const showArrows = useAtomValue(showArrowsAtom);
   const showVariationArrows = useAtomValue(showVariationArrowsAtom);

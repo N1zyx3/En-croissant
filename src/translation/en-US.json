@@ -489,6 +489,8 @@
     "Live.Chesscom.Title": "Chess.com",
     "Live.Description": "Watch ongoing games with live engine analysis.",
     "Live.Error.Load": "Failed to load live games",
+    "Live.Explore": "Explore",
+    "Live.Explore.Exit": "Back to live",
     "Live.Filters.AllTimeControls": "All time controls",
     "Live.Filters.AllVariants": "All variants",
     "Live.Filters.NoMatches": "No games match the selected filters.",
