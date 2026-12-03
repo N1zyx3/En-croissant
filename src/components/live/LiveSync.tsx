@@ -1,6 +1,7 @@
 import { makeUci, type Move } from "chessops";
 import { useAtom } from "jotai";
 import { useContext, useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import {
   exploreLiveFamily,
   followLiveFamily,
@@ -41,10 +42,12 @@ function getMainlineNodes(root: TreeNode): MainlineNode[] {
   return nodes;
 }
 
-async function getLivePgn(tab: Tab): Promise<string> {
+type Translate = (key: string) => string;
+
+async function getLivePgn(tab: Tab, t: Translate): Promise<string> {
   const source = tab.liveSource;
   if (!source) {
-    throw new Error("This tab has no live source");
+    throw new Error(t("Live.Error.NoSource"));
   }
 
   if (source.kind === "lichess-tv") {
@@ -54,7 +57,7 @@ async function getLivePgn(tab: Tab): Promise<string> {
       gameId = channels.find((channel) => channel.channel === source.channel)?.gameId;
     }
     if (!gameId) {
-      throw new Error("Could not find a running game for this channel");
+      throw new Error(t("Live.Error.NoChannelGame"));
     }
     return getTvGamePgn(gameId);
   }
@@ -63,7 +66,7 @@ async function getLivePgn(tab: Tab): Promise<string> {
     const games = await getRoundGames(source.roundId);
     const game = games.find((entry) => entry.headers.GameURL === source.gameUrl) ?? games[0];
     if (!game) {
-      throw new Error("Could not find this game in the round");
+      throw new Error(t("Live.Error.GameNotFound"));
     }
     return game.pgn;
   }
@@ -73,10 +76,11 @@ async function getLivePgn(tab: Tab): Promise<string> {
     return game.pgn;
   }
 
-  throw new Error("Unknown live source");
+  throw new Error(t("Live.Error.UnknownSource"));
 }
 
 function LiveSync({ tab }: { tab: Tab }) {
+  const { t } = useTranslation();
   const store = useContext(TreeStateContext)!;
   const [followLive] = useAtom(followLiveFamily(tab.value));
   const [exploring] = useAtom(exploreLiveFamily(tab.value));
@@ -93,7 +97,7 @@ function LiveSync({ tab }: { tab: Tab }) {
 
   useEffect(() => {
     if (!tab.liveSource) {
-      setStatus({ status: "error", message: "This tab has no live source" });
+      setStatus({ status: "error", message: t("Live.Error.NoSource") });
       return;
     }
 
@@ -136,7 +140,7 @@ function LiveSync({ tab }: { tab: Tab }) {
       if (cancelled || stopped) return;
 
       try {
-        const pgn = await getLivePgn(tab);
+        const pgn = await getLivePgn(tab, t);
         if (cancelled || stopped) return;
 
         const remoteTree = await parsePGN(pgn);
@@ -176,7 +180,7 @@ function LiveSync({ tab }: { tab: Tab }) {
         }
       } catch (error) {
         if (cancelled) return;
-        const message = error instanceof Error ? error.message : "Failed to refresh live game";
+        const message = error instanceof Error ? error.message : t("Live.Error.Refresh");
         setStatus({ status: "error", message });
       } finally {
         if (!cancelled && !stopped) {
@@ -191,7 +195,7 @@ function LiveSync({ tab }: { tab: Tab }) {
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [sourceKey, refreshNonce, pollInterval, exploring, store, tab, setStatus]);
+  }, [sourceKey, refreshNonce, pollInterval, exploring, store, tab, setStatus, t]);
 
   return null;
 }

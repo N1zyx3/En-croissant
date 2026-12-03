@@ -132,7 +132,7 @@ function LiveHeader({
             </Text>
           ) : null}
           <Text size="xs" c="dimmed">
-            vs
+            {t("Live.Vs")}
           </Text>
           <Text fw={600} size="sm">
             {headers.black || "?"}

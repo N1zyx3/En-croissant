@@ -415,7 +415,9 @@ function LivePage() {
                         <Group justify="space-between" wrap="nowrap">
                           <Badge variant="light">{channel.channel}</Badge>
                           <Text size="xs" c="dimmed">
-                            {channel.color}
+                            {channel.color === "white"
+                              ? t("Live.Color.White")
+                              : t("Live.Color.Black")}
                           </Text>
                         </Group>
                         <Text fw={600} size="sm" truncate mt={4}>
@@ -424,7 +426,7 @@ function LivePage() {
                         </Text>
                         {opponent && (
                           <Text size="xs" c="dimmed" truncate>
-                            vs {opponent.title ? `${opponent.title} ` : ""}
+                            {t("Live.Vs")} {opponent.title ? `${opponent.title} ` : ""}
                             {opponent.name}
                             {opponent.rating !== undefined ? ` (${opponent.rating})` : ""}
                           </Text>
@@ -521,8 +523,8 @@ function LivePage() {
                 onChange={setTier}
                 data={[
                   { value: "all", label: t("Live.Broadcasts.Tier.All") },
-                  { value: "3", label: "Tier 3+" },
-                  { value: "4", label: "Tier 4+" },
+                  { value: "3", label: t("Live.Broadcasts.Tier.ThreePlus") },
+                  { value: "4", label: t("Live.Broadcasts.Tier.FourPlus") },
                 ]}
               />
             </Group>
@@ -569,7 +571,7 @@ function LivePage() {
                           )}
                           {entry.tour.tier !== undefined && (
                             <Badge variant="light" size="sm">
-                              T{entry.tour.tier}
+                              {t("Live.Broadcasts.Tier.Short", { tier: entry.tour.tier })}
                             </Badge>
                           )}
                         </Group>
@@ -603,7 +605,7 @@ function LivePage() {
                               {game.headers.White ?? "?"}
                             </Text>
                             <Text size="xs" c="dimmed">
-                              vs
+                              {t("Live.Vs")}
                             </Text>
                             <Text size="sm" truncate>
                               {game.headers.Black ?? "?"}
