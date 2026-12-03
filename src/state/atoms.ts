@@ -435,35 +435,6 @@ export const tabFamily = atomFamily((_tab: string) =>
 );
 export const currentTabSelectedAtom = tabValue(tabFamily);
 
-export type LiveStatus = {
-    status: "connecting" | "live" | "finished" | "error";
-    message?: string;
-    updatedAt?: number;
-};
-
-export const followLiveFamily = atomFamily((_tab: string) => atom(true));
-export const currentFollowLiveAtom = tabValue(followLiveFamily);
-
-// When enabled, the live feed stops applying moves so the viewer can try their
-// own continuations on top of the current position.
-export const exploreLiveFamily = atomFamily((_tab: string) => atom(false));
-export const currentExploreLiveAtom = tabValue(exploreLiveFamily);
-
-export const livePollIntervalFamily = atomFamily((_tab: string) => atom(2000));
-export const currentLivePollIntervalAtom = tabValue(livePollIntervalFamily);
-
-export const liveStatusFamily = atomFamily((_tab: string) =>
-    atom<LiveStatus>({ status: "connecting" }),
-);
-export const currentLiveStatusAtom = tabValue(liveStatusFamily);
-
-export const liveRefreshFamily = atomFamily((_tab: string) => atom(0));
-export const currentLiveRefreshAtom = tabValue(liveRefreshFamily);
-
-// Set once when a live tab auto-enables its first engine, so returning to the
-// tab does not override a choice the user made afterwards.
-export const liveEngineInitializedFamily = atomFamily((_tab: string) => atom(false));
-
 const reportModalOpenFamily = atomFamily((_tab: string) => atom(false));
 export const currentReportModalOpenAtom = tabValue(reportModalOpenFamily);
 

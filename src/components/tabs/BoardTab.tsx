@@ -1,7 +1,6 @@
 import { ActionIcon, Button, Menu } from "@mantine/core";
 import { useClickOutside, useHotkeys, useToggle } from "@mantine/hooks";
 import {
-  IconBroadcast,
   IconChess,
   IconCopy,
   IconDatabase,
@@ -131,9 +130,6 @@ export function BoardTab({
 }
 
 function TabIcon({ tab, tabType }: { tab: Tab; tabType: string }) {
-  if (tabType === "live") {
-    return <IconBroadcast size="0.875rem" />;
-  }
   if (tabType === "puzzles") {
     return <IconPuzzle size="0.875rem" />;
   }

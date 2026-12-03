@@ -29,7 +29,6 @@ import CreateRepertoireModal from "./CreateRepertoireModal";
 import ImportModal from "./ImportModal";
 import classes from "./NewTabHome.module.css";
 import {
-  IconBroadcast,
   IconChess,
   IconClock,
   IconFileImport,
@@ -110,7 +109,7 @@ export default function NewTabHome({ id }: { id: string }) {
 
   const [openModal, setOpenModal] = useState(false);
   const [openRepertoireModal, setOpenRepertoireModal] = useState(false);
-  const [tabs, setTabs] = useAtom(tabsAtom);
+  const [, setTabs] = useAtom(tabsAtom);
   const setActiveTab = useSetAtom(activeTabAtom);
 
   const [recentFiles, setRecentFiles] = useAtom(recentFilesAtom);
@@ -202,21 +201,6 @@ export default function NewTabHome({ id }: { id: string }) {
       label: t("Home.Card.AnalysisBoard.Button"),
       onClick: () => {
         updateTab({ name: t("Home.Card.AnalysisBoard.Title"), type: "analysis" });
-      },
-    },
-    {
-      icon: <IconBroadcast size={60} />,
-      title: t("Home.Card.WatchLive.Title"),
-      description: t("Home.Card.WatchLive.Desc"),
-      label: t("Home.Card.WatchLive.Button"),
-      onClick: () => {
-        const liveTab = tabs.find((tab) => tab.type === "live");
-        if (liveTab) {
-          setActiveTab(liveTab.value);
-          navigate({ to: "/" });
-        } else {
-          navigate({ to: "/live" });
-        }
       },
     },
     {

@@ -2,7 +2,6 @@
 import { AppShellSection, Stack, Tooltip } from "@mantine/core";
 import {
   type Icon,
-  IconBroadcast,
   IconChess,
   IconCpu,
   IconDatabase,
@@ -40,7 +39,6 @@ function NavbarLink({ url, icon: Icon, label }: NavbarLinkProps) {
 
 const linksdata = [
   { icon: IconChess, label: "Board", url: "/" },
-  { icon: IconBroadcast, label: "Live", url: "/live" },
   { icon: IconUser, label: "User", url: "/accounts" },
   { icon: IconFiles, label: "Files", url: "/files" },
   {

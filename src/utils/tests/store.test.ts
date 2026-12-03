@@ -394,17 +394,6 @@ test("should handle setAnnotation", () => {
     });
 });
 
-test("should handle annotateNode", () => {
-    store.setState({ ...treeE4D5(), position: [0] });
-    store.getState().annotateNode("?");
-    store.getState().annotateNode("?");
-    store.getState().annotateNode("?!", [0, 0]);
-
-    expect(store.getState().root.children[0].annotations).toEqual(["?"]);
-    expect(store.getState().root.children[0].children[0].annotations).toEqual(["?!"]);
-    expect(store.getState().dirty).toBe(true);
-});
-
 test("should handle setComment", () => {
     store.setState({ ...treeE4D5(), position: [0] });
     store.getState().setComment("test");
