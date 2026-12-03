@@ -12,6 +12,7 @@ type Item = {
 const soundCollections: Item[] = [
   { label: "Futuristic", value: "futuristic" },
   { label: "Lisp", value: "lisp" },
+  { label: "Marble", value: "marble" },
   { label: "NES", value: "nes" },
   { label: "Piano", value: "piano" },
   { label: "Robot", value: "robot" },
