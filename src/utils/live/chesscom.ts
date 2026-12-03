@@ -31,6 +31,8 @@ export type ChesscomLiveGame = {
     result: string;
     resultMessage?: string;
     plyCount: number;
+    /** The endpoint the game was actually found on. */
+    gameType: ChesscomGameType;
 };
 
 /**
@@ -116,13 +118,9 @@ function parseTimestamps(raw: string | null | undefined): number[] {
         .filter((value) => Number.isFinite(value));
 }
 
-/**
- * Fetches a Chess.com live/daily game through the same public callback used by
- * the existing game importer and returns a PGN with clock annotations.
- */
-export async function getLiveChesscomGame(
+async function fetchChesscomGame(
     gameId: string,
-    gameType: ChesscomGameType = "live",
+    gameType: ChesscomGameType,
 ): Promise<ChesscomLiveGame> {
     const response = await fetch(
         `https://www.chess.com/callback/${gameType}/game/${encodeURIComponent(gameId)}`,
@@ -133,7 +131,11 @@ export async function getLiveChesscomGame(
     );
 
     if (!response.ok) {
-        throw new Error(`Chess.com request failed (${response.status}): game ${gameId}`);
+        const error = new Error(`Chess.com request failed (${response.status}): game ${gameId}`);
+        if (response.status === 404) {
+            error.name = "ChesscomGameNotFound";
+        }
+        throw error;
     }
 
     const parsed = liveGameSchema.safeParse(await response.json());
@@ -158,7 +160,31 @@ export async function getLiveChesscomGame(
         result,
         resultMessage: data.resultMessage ?? undefined,
         plyCount: data.plyCount ?? Math.floor(moveList.length / 2),
+        gameType,
     };
+}
+
+/**
+ * Fetches a Chess.com live/daily game through the same public callback used by
+ * the existing game importer and returns a PGN with clock annotations.
+ *
+ * A bare game id does not tell us whether it belongs to a live or a daily game,
+ * and each callback only serves its own kind. If the requested endpoint answers
+ * 404 we retry the other one, so passing just an id works for both kinds.
+ */
+export async function getLiveChesscomGame(
+    gameId: string,
+    gameType: ChesscomGameType = "live",
+): Promise<ChesscomLiveGame> {
+    try {
+        return await fetchChesscomGame(gameId, gameType);
+    } catch (error) {
+        if (error instanceof Error && error.name === "ChesscomGameNotFound") {
+            const fallback: ChesscomGameType = gameType === "live" ? "daily" : "live";
+            return fetchChesscomGame(gameId, fallback);
+        }
+        throw error;
+    }
 }
 
 export function getChesscomGameTitle(headers: Record<string, string>) {

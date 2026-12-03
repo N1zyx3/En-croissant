@@ -6,7 +6,13 @@ vi.mock("@tauri-apps/api/app", () => ({
 }));
 vi.mock("@/bindings", () => ({ commands: {} }));
 
-import { buildChesscomPgn, getChesscomGameType, parseChesscomGameId } from "../live/chesscom";
+import { fetch } from "@tauri-apps/plugin-http";
+import {
+    buildChesscomPgn,
+    getChesscomGameType,
+    getLiveChesscomGame,
+    parseChesscomGameId,
+} from "../live/chesscom";
 
 const MOVE_LIST =
     "gv5QmCZJft!Tdm6EmuJBuD0KDLELtHLZbqTCegQzHtztktCIqAItvM7MiyZQnvKCjrCvfvQvARYRpxMo";
@@ -58,4 +64,60 @@ test("adds a wildcard result when the game is still running", () => {
     const pgn = buildChesscomPgn({ White: "a", Black: "b" }, "gv5Q", [6000, 6000]);
 
     expect(pgn).toContain('[Result "*"]');
+});
+
+const GAME_PAYLOAD = {
+    game: {
+        moveList: "gv5Q",
+        pgnHeaders: { White: "a", Black: "b", Result: "*" },
+        isFinished: false,
+        plyCount: 1,
+    },
+};
+
+function jsonResponse(body: unknown, status = 200) {
+    return new Response(JSON.stringify(body), {
+        status,
+        headers: { "Content-Type": "application/json" },
+    });
+}
+
+test("falls back to the daily endpoint when a bare id is a daily game", async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock.mockReset();
+    fetchMock
+        .mockResolvedValueOnce(jsonResponse({ message: "Game is not found." }, 404))
+        .mockResolvedValueOnce(jsonResponse(GAME_PAYLOAD));
+
+    const game = await getLiveChesscomGame("1077320926", "live");
+
+    expect(game.gameType).toBe("daily");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0][0]).toContain("/callback/live/game/1077320926");
+    expect(fetchMock.mock.calls[1][0]).toContain("/callback/daily/game/1077320926");
+});
+
+test("falls back to the live endpoint when a daily game is opened as daily", async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock.mockReset();
+    fetchMock
+        .mockResolvedValueOnce(jsonResponse({ message: "Game is not found." }, 404))
+        .mockResolvedValueOnce(jsonResponse(GAME_PAYLOAD));
+
+    const game = await getLiveChesscomGame("188541858954", "daily");
+
+    expect(game.gameType).toBe("live");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][0]).toContain("/callback/live/game/188541858954");
+});
+
+test("does not retry when the first endpoint succeeds", async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValueOnce(jsonResponse(GAME_PAYLOAD));
+
+    const game = await getLiveChesscomGame("188541858954", "live");
+
+    expect(game.gameType).toBe("live");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 });

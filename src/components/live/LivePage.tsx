@@ -321,7 +321,7 @@ function LivePage() {
       await openLiveTab(getGameTitle(game.headers), game.pgn, {
         kind: "chesscom",
         gameId,
-        gameType,
+        gameType: game.gameType,
       });
     } catch (watchError) {
       setChesscomError(watchError instanceof Error ? watchError.message : t("Live.Chesscom.Error"));
