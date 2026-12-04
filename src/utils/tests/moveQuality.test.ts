@@ -141,7 +141,7 @@ test("a smaller winning edge that is thrown away is a miss", () => {
 
 test.each([
     [20, "excellent"],
-    [35, "excellent"],
+    [35, "inaccuracy"],
     [70, "inaccuracy"],
     [150, "mistake"],
     [350, "blunder"],

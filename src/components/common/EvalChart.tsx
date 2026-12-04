@@ -341,10 +341,7 @@ function CustomDot(props: { cx?: number; cy?: number; payload?: any }) {
   if (!payload) return null;
   const quality: MoveQuality | undefined = payload.quality;
   const annotationMarks = payload.annotation && isBasicAnnotation(payload.annotation) && !quality;
-  const qualityMarks =
-    quality !== undefined &&
-    quality !== "book" &&
-    (isSummaryMoveQuality(quality) || quality === "inaccuracy");
+  const qualityMarks = quality !== undefined && quality !== "book" && isSummaryMoveQuality(quality);
   if (!annotationMarks && !qualityMarks) return null;
   return (
     <circle

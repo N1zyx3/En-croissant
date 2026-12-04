@@ -15,8 +15,8 @@ import { getWinChance, normalizeScore } from "./score";
  * | blunder     | 0.20 - 1.00          |
  * | miss        | position dependent   |
  * | mistake     | 0.10 - 0.20          |
- * | inaccuracy  | 0.05 - 0.10          |
- * | excellent   | 0.00 - 0.05          |
+ * | inaccuracy  | 0.02 - 0.10          |
+ * | excellent   | 0.00 - 0.02          |
  * | best        | 0.00                 |
  * | great       | 0.00                 |
  * | brilliant   | 0.00                 |
@@ -30,9 +30,11 @@ import { getWinChance, normalizeScore } from "./score";
  * - `book`: a standard opening-book move;
  * - `forced`: the only legal move in the position.
  */
-const EXCELLENT_MAX_LOSS = 0.05;
+const EXCELLENT_MAX_LOSS = 0.02;
 const INACCURACY_MAX_LOSS = 0.1;
 const MISTAKE_MAX_LOSS = 0.2;
+/** A brilliant move may be slightly worse than the engine's top choice. */
+const BRILLIANT_MAX_LOSS = 0.05;
 
 /** Roughly +3 pawns of expected score: a practically winning position. */
 const WINNING_EXPECTED_POINTS = 0.75;
@@ -135,7 +137,7 @@ export function getMoveQuality(input: MoveQualityInput): MoveQuality | undefined
     if (
         isSacrifice &&
         !isPromotion &&
-        pointLoss < EXCELLENT_MAX_LOSS &&
+        pointLoss < BRILLIANT_MAX_LOSS &&
         previousPoints < BRILLIANT_MAX_PREVIOUS_POINTS &&
         currentPoints >= BRILLIANT_MIN_CURRENT_POINTS
     ) {
