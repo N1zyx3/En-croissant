@@ -21,10 +21,10 @@ const keys: KeyMap = {
     CLEAR_SHAPES: { name: "Clear shapes", keys: "ctrl+l" },
     NEXT_MOVE: { name: "Next move", keys: "arrowright" },
     PREVIOUS_MOVE: { name: "Previous move", keys: "arrowleft" },
-    GO_TO_BRANCH_START: { name: "Go to start of branch", keys: "arrowup" },
-    GO_TO_BRANCH_END: { name: "Go to end of branch", keys: "arrowdown" },
-    GO_TO_START: { name: "Go to start of game", keys: "shift+arrowup" },
-    GO_TO_END: { name: "Go to end of game", keys: "shift+down" },
+    GO_TO_BRANCH_START: { name: "Go to start of branch", keys: "ctrl+arrowup" },
+    GO_TO_BRANCH_END: { name: "Go to end of branch", keys: "ctrl+arrowdown" },
+    GO_TO_START: { name: "Go to start of game", keys: "arrowup" },
+    GO_TO_END: { name: "Go to end of game", keys: "arrowdown" },
     NEXT_BRANCH: { name: "Next branch", keys: "c" },
     PREVIOUS_BRANCH: { name: "Previous branch", keys: "x" },
     NEXT_BRANCHING: { name: "Next branching point", keys: "shift+arrowright" },
@@ -71,6 +71,19 @@ function defaultStorage(defaults: KeyMap, storage: SyncStringStorage): SyncStora
             const parsed = JSON.parse(storedValue);
             for (const key in defaults) {
                 if (!(key in parsed)) {
+                    parsed[key] = defaults[key];
+                }
+            }
+            // Migrate the old navigation defaults to arrow keys without
+            // overwriting shortcuts the user customized.
+            const legacyKeys: { [key: string]: string } = {
+                GO_TO_BRANCH_START: "arrowup",
+                GO_TO_BRANCH_END: "arrowdown",
+                GO_TO_START: "shift+arrowup",
+                GO_TO_END: "shift+down",
+            };
+            for (const key in legacyKeys) {
+                if (parsed[key]?.keys === legacyKeys[key]) {
                     parsed[key] = defaults[key];
                 }
             }
