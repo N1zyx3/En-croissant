@@ -344,7 +344,6 @@ function CustomDot(props: { cx?: number; cy?: number; payload?: any }) {
   const qualityMarks =
     quality !== undefined &&
     quality !== "book" &&
-    quality !== "good" &&
     (isSummaryMoveQuality(quality) || quality === "inaccuracy");
   if (!annotationMarks && !qualityMarks) return null;
   return (

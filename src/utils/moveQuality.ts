@@ -16,8 +16,7 @@ import { getWinChance, normalizeScore } from "./score";
  * | miss        | position dependent   |
  * | mistake     | 0.10 - 0.20          |
  * | inaccuracy  | 0.05 - 0.10          |
- * | good        | 0.02 - 0.05          |
- * | excellent   | 0.00 - 0.02          |
+ * | excellent   | 0.00 - 0.05          |
  * | best        | 0.00                 |
  * | great       | 0.00                 |
  * | brilliant   | 0.00                 |
@@ -31,8 +30,7 @@ import { getWinChance, normalizeScore } from "./score";
  * - `book`: a standard opening-book move;
  * - `forced`: the only legal move in the position.
  */
-const EXCELLENT_MAX_LOSS = 0.02;
-const GOOD_MAX_LOSS = 0.05;
+const EXCELLENT_MAX_LOSS = 0.05;
 const INACCURACY_MAX_LOSS = 0.1;
 const MISTAKE_MAX_LOSS = 0.2;
 
@@ -137,7 +135,7 @@ export function getMoveQuality(input: MoveQualityInput): MoveQuality | undefined
     if (
         isSacrifice &&
         !isPromotion &&
-        pointLoss < GOOD_MAX_LOSS &&
+        pointLoss < EXCELLENT_MAX_LOSS &&
         previousPoints < BRILLIANT_MAX_PREVIOUS_POINTS &&
         currentPoints >= BRILLIANT_MIN_CURRENT_POINTS
     ) {
@@ -149,7 +147,6 @@ export function getMoveQuality(input: MoveQualityInput): MoveQuality | undefined
     }
 
     if (pointLoss < EXCELLENT_MAX_LOSS) return "excellent";
-    if (pointLoss < GOOD_MAX_LOSS) return "good";
     if (pointLoss < INACCURACY_MAX_LOSS) return "inaccuracy";
     if (pointLoss < MISTAKE_MAX_LOSS) return "mistake";
     return "blunder";

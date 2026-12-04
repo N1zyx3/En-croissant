@@ -17,7 +17,6 @@ export type SummaryMoveQuality =
     | "great"
     | "best"
     | "excellent"
-    | "good"
     | "mistake"
     | "miss"
     | "blunder";
@@ -40,7 +39,6 @@ export const SUMMARY_MOVE_QUALITIES: readonly SummaryMoveQuality[] = [
     "great",
     "best",
     "excellent",
-    "good",
     "mistake",
     "miss",
     "blunder",
@@ -58,7 +56,6 @@ export const MOVE_QUALITY_GROUP: Record<MoveQuality, MoveQualityGroup> = {
     great: "summary",
     best: "summary",
     excellent: "summary",
-    good: "summary",
     mistake: "summary",
     miss: "summary",
     blunder: "summary",
@@ -113,7 +110,6 @@ export const MOVE_QUALITY_NAME: Record<MoveQuality, string> = {
     great: "Great",
     best: "Best",
     excellent: "Excellent",
-    good: "Good",
     mistake: "Mistake",
     miss: "Miss",
     blunder: "Blunder",
@@ -128,7 +124,6 @@ export const MOVE_QUALITY_TRANSLATION_KEY: Record<SummaryMoveQuality, string> = 
     great: "Great",
     best: "Best",
     excellent: "Excellent",
-    good: "Good",
     mistake: "Mistake",
     miss: "Miss",
     blunder: "Blunder",
@@ -139,7 +134,6 @@ export const MOVE_QUALITY_COLOR: Record<MoveQuality, string> = {
     great: "great",
     best: "lime",
     excellent: "green",
-    good: "lime",
     mistake: "orange",
     miss: "red",
     blunder: "red",
@@ -153,7 +147,6 @@ export const MOVE_QUALITY_ICON: Record<MoveQuality, string> = {
     great: "/moves/move-great.png",
     best: "/moves/move-best.png",
     excellent: "/moves/move-excellent.png",
-    good: "/moves/move-good.png",
     mistake: "/moves/move-mistake.png",
     miss: "/moves/move-miss.png",
     blunder: "/moves/move-blunder.png",
@@ -166,7 +159,7 @@ export const MOVE_QUALITY_ICON: Record<MoveQuality, string> = {
  * Map the PGN/analysis annotations that have a matching quality icon.
  *
  * Chess.com treats `!` as a great move, while `‼` is kept as an alias for
- * imported PGNs. `good` (the checkmark) has no standard annotation glyph.
+ * imported PGNs.
  */
 export const ANNOTATION_MOVE_QUALITY: Partial<Record<Annotation, MoveQuality>> = {
     "!!": "brilliant",
@@ -186,8 +179,8 @@ export function getMoveQualityForAnnotation(annotation: Annotation): MoveQuality
 /**
  * The annotation glyph used when exporting a computed quality to PGN.
  *
- * Qualities without a standard NAG (`excellent`, `good`, `book`, `forced`)
- * are left unannotated.
+ * Qualities without a standard NAG (`excellent`, `book`, `forced`) are left
+ * unannotated.
  */
 export const MOVE_QUALITY_ANNOTATION: Partial<Record<MoveQuality, Annotation>> = {
     brilliant: "!!",
