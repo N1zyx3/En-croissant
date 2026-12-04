@@ -201,10 +201,10 @@ export function isBasicAnnotation(
 }
 
 /**
- * Move-quality annotations ordered from highest to lowest priority.
+ * Annotation groups exactly as they are laid out in the annotation panel.
  *
- * A move has at most one of these. When several would apply (for example after
- * re-running the engine at a different depth), the highest-ranked one wins.
+ * They are the single source of truth: the panel renders these lists and the
+ * functions below use them to order annotations.
  */
 export const BASIC_ANNOTATION_ORDER = [
     "!!",
@@ -216,20 +216,79 @@ export const BASIC_ANNOTATION_ORDER = [
     "??",
 ] as const satisfies readonly Annotation[];
 
+export const ADVANTAGE_ANNOTATION_ORDER = [
+    "+-",
+    "±",
+    "⩲",
+    "=",
+    "∞",
+    "⩱",
+    "∓",
+    "-+",
+] as const satisfies readonly Annotation[];
+
+export const EXTRA_ANNOTATION_ORDER = [
+    "N",
+    "↑↑",
+    "↑",
+    "→",
+    "⇆",
+    "=∞",
+    "⊕",
+    "∆",
+    "□",
+    "⨀",
+    "⊗",
+] as const satisfies readonly Annotation[];
+
+/**
+ * Every annotation ordered from highest to lowest display priority.
+ *
+ * The list follows the panel layout. The board shows the first annotation of a
+ * move that appears here, so a move can carry several annotations while only
+ * the highest-ranked one is rendered on the board.
+ */
+export const ANNOTATION_PRIORITY = [
+    ...BASIC_ANNOTATION_ORDER,
+    ...ADVANTAGE_ANNOTATION_ORDER,
+    ...EXTRA_ANNOTATION_ORDER,
+] as const satisfies readonly Annotation[];
+
 export function getAnnotationRank(annotation: Annotation): number {
-    const rank = (BASIC_ANNOTATION_ORDER as readonly Annotation[]).indexOf(annotation);
-    return rank === -1 ? Number.POSITIVE_INFINITY : rank;
+    const rank = (ANNOTATION_PRIORITY as readonly Annotation[]).indexOf(annotation);
+    return rank === -1 ? Number.MAX_SAFE_INTEGER : rank;
 }
 
-/** Sort annotations so the highest-ranked move quality comes first. */
+/** Sort annotations so the highest-ranked one comes first. */
 export function compareAnnotations(a: Annotation, b: Annotation): number {
     const byRank = getAnnotationRank(a) - getAnnotationRank(b);
-    return byRank !== 0 ? byRank : ANNOTATION_INFO[a].nag - ANNOTATION_INFO[b].nag;
+    if (byRank !== 0) {
+        return byRank;
+    }
+    return ANNOTATION_INFO[a].nag - ANNOTATION_INFO[b].nag;
 }
 
-/** Deduplicate and order annotations, highest move quality first. */
+/** Normalize an annotation list: drop duplicates and order them by priority. */
 export function sortAnnotations(annotations: readonly Annotation[]): Annotation[] {
-    return [...new Set(annotations)].sort(compareAnnotations);
+    return [...new Set(annotations)]
+        .filter((annotation) => annotation !== "")
+        .sort(compareAnnotations);
+}
+
+/** The annotation that should be rendered for a move (on the board and in the notation). */
+export function getPrimaryAnnotation(annotations: readonly Annotation[]): Annotation {
+    let primary: Annotation = "";
+    let primaryRank = Number.MAX_SAFE_INTEGER;
+
+    for (const annotation of annotations) {
+        const rank = getAnnotationRank(annotation);
+        if (rank < primaryRank) {
+            primary = annotation;
+            primaryRank = rank;
+        }
+    }
+
+    return primary;
 }
 
 /**

@@ -16,16 +16,26 @@ import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import MoveQualityIcon from "@/components/common/MoveQualityIcon";
 import { TreeStateContext } from "@/components/common/TreeStateContext";
-import { ANNOTATION_INFO, type Annotation, isBasicAnnotation } from "@/utils/annotation";
+import {
+  ADVANTAGE_ANNOTATION_ORDER,
+  ANNOTATION_INFO,
+  type Annotation,
+  BASIC_ANNOTATION_ORDER,
+  EXTRA_ANNOTATION_ORDER,
+  getPrimaryAnnotation,
+  isBasicAnnotation,
+} from "@/utils/annotation";
 import { getMoveQualityForAnnotation } from "@/utils/moveIcons";
 import { getNodeAtPath } from "@/utils/treeReducer";
 import AnnotationEditor from "./AnnotationEditor";
 
 const SymbolButton = memo(function SymbolButton({
   curAnnotations,
+  displayedAnnotation,
   annotation,
 }: {
   curAnnotations: Annotation[];
+  displayedAnnotation: Annotation;
   annotation: Annotation;
 }) {
   const { t } = useTranslation();
@@ -34,6 +44,7 @@ const SymbolButton = memo(function SymbolButton({
   const setAnnotation = useStore(store, (s) => s.setAnnotation);
   const { translationKey, name, color } = ANNOTATION_INFO[annotation];
   const isActive = curAnnotations.includes(annotation);
+  const isDisplayed = displayedAnnotation === annotation;
   const theme = useMantineTheme();
   const moveQuality = getMoveQualityForAnnotation(annotation);
 
@@ -41,7 +52,9 @@ const SymbolButton = memo(function SymbolButton({
     <Tooltip label={translationKey ? t(`Annotate.${translationKey}`) : name} position="bottom">
       <ActionIcon
         onClick={() => setAnnotation(annotation)}
-        variant={moveQuality ? "transparent" : isActive ? "filled" : "default"}
+        variant={
+          moveQuality ? "transparent" : isDisplayed ? "filled" : isActive ? "light" : "default"
+        }
         color={isBasicAnnotation(annotation) ? color : theme.primaryColor}
         p={moveQuality ? 0 : undefined}
         style={
@@ -49,7 +62,7 @@ const SymbolButton = memo(function SymbolButton({
             ? {
                 opacity: isActive ? 1 : 0.55,
                 borderRadius: "50%",
-                boxShadow: isActive
+                boxShadow: isDisplayed
                   ? `0 0 0 2px var(--mantine-color-${isBasicAnnotation(annotation) ? color : theme.primaryColor}-6)`
                   : undefined,
               }
@@ -68,26 +81,24 @@ const SymbolButton = memo(function SymbolButton({
 
 const showMoreSymbolsAtom = atom(false);
 
-const BASIC = ["!!", "‼", "!", "!?", "?!", "?", "??"] as const;
-const ADVANTAGE = ["+-", "±", "⩲", "=", "∞", "⩱", "∓", "-+"] as const;
-const EXTRA = ["N", "↑↑", "↑", "→", "⇆", "=∞", "⊕", "∆", "□", "⨀", "⊗"] as const;
-
 function AnnotationPanel() {
   const store = useContext(TreeStateContext)!;
   const root = useStore(store, (s) => s.root);
   const position = useStore(store, (s) => s.position);
   const currentNode = getNodeAtPath(root, position);
+  const displayedAnnotation = getPrimaryAnnotation(currentNode.annotations);
   const [showMoreSymbols, setShowMoreSymbols] = useAtom(showMoreSymbolsAtom);
 
   return (
     <Stack h="100%" gap={0} py="sm">
       <Stack gap={0}>
         <Group grow px="sm">
-          {BASIC.map((annotation) => {
+          {BASIC_ANNOTATION_ORDER.map((annotation) => {
             return (
               <SymbolButton
                 key={annotation}
                 curAnnotations={currentNode.annotations}
+                displayedAnnotation={displayedAnnotation}
                 annotation={annotation}
               />
             );
@@ -113,19 +124,21 @@ function AnnotationPanel() {
       <Collapse expanded={showMoreSymbols} px="sm">
         <Stack mb="md">
           <Group grow>
-            {ADVANTAGE.map((annotation) => (
+            {ADVANTAGE_ANNOTATION_ORDER.map((annotation) => (
               <SymbolButton
                 key={annotation}
                 curAnnotations={currentNode.annotations}
+                displayedAnnotation={displayedAnnotation}
                 annotation={annotation}
               />
             ))}
           </Group>
           <Group grow>
-            {EXTRA.map((annotation) => (
+            {EXTRA_ANNOTATION_ORDER.map((annotation) => (
               <SymbolButton
                 key={annotation}
                 curAnnotations={currentNode.annotations}
+                displayedAnnotation={displayedAnnotation}
                 annotation={annotation}
               />
             ))}

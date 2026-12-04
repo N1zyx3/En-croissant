@@ -16,7 +16,7 @@ import { useTranslation } from "react-i18next";
 import type { CategoricalChartFunc } from "recharts/types/chart/types";
 import { useStore } from "zustand";
 import { reportTypeAtom } from "@/state/atoms";
-import { ANNOTATION_INFO, isBasicAnnotation } from "@/utils/annotation";
+import { ANNOTATION_INFO, getPrimaryAnnotation, isBasicAnnotation } from "@/utils/annotation";
 import { positionFromFen } from "@/utils/chessops";
 import {
   getMoveQualityForAnnotation,
@@ -117,11 +117,9 @@ function EvalChart(props: EvalChartProps) {
       const [pos] = positionFromFen(currentNode.node.fen);
       const wdl = currentNode.node.score?.wdl;
 
+      const primaryAnnotation = getPrimaryAnnotation(currentNode.node.annotations);
       const quality =
-        currentNode.node.moveQuality ??
-        currentNode.node.annotations
-          .map(getMoveQualityForAnnotation)
-          .find((candidate) => candidate !== undefined);
+        currentNode.node.moveQuality ?? getMoveQualityForAnnotation(primaryAnnotation);
 
       yield {
         name: `${Math.ceil(currentNode.node.halfMoves / 2)}.${
@@ -133,9 +131,9 @@ function EvalChart(props: EvalChartProps) {
         movePath: currentNode.position,
         color:
           (quality ? MOVE_QUALITY_COLOR[quality] : undefined) ??
-          ANNOTATION_INFO[currentNode.node.annotations[0]]?.color ??
+          ANNOTATION_INFO[primaryAnnotation]?.color ??
           "gray",
-        annotation: currentNode.node.annotations[0],
+        annotation: primaryAnnotation,
         quality,
         White: wdl ? wdl[0] : 0,
         Draw: wdl ? wdl[1] : 0,

@@ -49,7 +49,7 @@ import {
 } from "@/state/atoms";
 import { keyMapAtom } from "@/state/keybinds";
 import classes from "@/styles/Chessboard.module.css";
-import { ANNOTATION_INFO, isBasicAnnotation } from "@/utils/annotation";
+import { ANNOTATION_INFO, getPrimaryAnnotation, isBasicAnnotation } from "@/utils/annotation";
 import { isSummaryMoveQuality, MOVE_QUALITY_COLOR } from "@/utils/moveIcons";
 import { getMoveDestination, getVariationLine } from "@/utils/chess";
 import { chessopsError, forceEnPassant, positionFromFen } from "@/utils/chessops";
@@ -346,8 +346,9 @@ function Board({
 
   const theme = useMantineTheme();
   const moveQuality = currentNode.moveQuality;
+  const primaryAnnotation = getPrimaryAnnotation(currentNode.annotations);
   const qualityColor = moveQuality ? MOVE_QUALITY_COLOR[moveQuality] : undefined;
-  const annotationColor = ANNOTATION_INFO[currentNode.annotations[0]]?.color;
+  const annotationColor = ANNOTATION_INFO[primaryAnnotation]?.color;
   const color = qualityColor ?? annotationColor ?? "gray";
   const lightColor = theme.colors[color][6];
   const darkColor = theme.colors[color][8];
@@ -355,7 +356,7 @@ function Board({
   const [enableBoardScroll] = useAtom(enableBoardScrollAtom);
   const [snapArrows] = useAtom(snapArrowsAtom);
   const showComments = useAtomValue(currentShowCommentsAtom);
-  const visualAnnotation = showComments ? currentNode.annotations[0] : "";
+  const visualAnnotation = showComments ? primaryAnnotation : "";
   const qualityWins = showComments && !!moveQuality && isSummaryMoveQuality(moveQuality);
 
   const setBoardFen = useCallback(
@@ -448,7 +449,7 @@ function Board({
                     <AnnotationHint
                       orientation={orientation}
                       square={square}
-                      annotation={currentNode.annotations[0] ?? ""}
+                      annotation={primaryAnnotation}
                       book={currentNode.book}
                       quality={currentNode.moveQuality}
                     />

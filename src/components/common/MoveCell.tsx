@@ -4,7 +4,12 @@ import { useAtom } from "jotai";
 import type { ReactNode, RefObject } from "react";
 import { currentShowCommentsAtom, moveNotationTypeAtom } from "@/state/atoms";
 import MoveQualityIcon from "@/components/common/MoveQualityIcon";
-import { ANNOTATION_INFO, type Annotation, addPieceSymbol } from "@/utils/annotation";
+import {
+  ANNOTATION_INFO,
+  type Annotation,
+  addPieceSymbol,
+  getPrimaryAnnotation,
+} from "@/utils/annotation";
 import {
   getMoveQualityForAnnotation,
   MOVE_QUALITY_COLOR,
@@ -29,7 +34,7 @@ interface MoveCellProps {
 function MoveCell(props: MoveCellProps) {
   const [moveNotationType] = useAtom(moveNotationTypeAtom);
   const [showComments] = useAtom(currentShowCommentsAtom);
-  const visualAnnotation = showComments ? props.annotations[0] : "";
+  const visualAnnotation = showComments ? getPrimaryAnnotation(props.annotations) : "";
 
   const color =
     (showComments && props.moveQuality
