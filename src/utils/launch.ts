@@ -1,5 +1,7 @@
 import { notifications } from "@mantine/notifications";
 import { error } from "@tauri-apps/plugin-log";
+import { getDefaultStore } from "jotai";
+import { pendingAutoReportAtom } from "@/state/atoms";
 import { parsePGN } from "./chess";
 import { openFile } from "./files";
 import { getGameFromUrl } from "./import";
@@ -60,7 +62,7 @@ export const handleDeepLink = async (
             const tree = await parsePGN(pgn);
             const name = getGameName(tree.headers);
 
-            await createTab({
+            const tabId = await createTab({
                 tab: {
                     name,
                     type: "analysis",
@@ -69,6 +71,9 @@ export const handleDeepLink = async (
                 setActiveTab,
                 pgn,
             });
+
+            // The board for the new tab will start the report once it mounts.
+            getDefaultStore().set(pendingAutoReportAtom, (pending) => [...pending, tabId]);
 
             await navigateToBoard();
 

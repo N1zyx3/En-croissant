@@ -12,7 +12,7 @@ import MoveQualityIcon from "@/components/common/MoveQualityIcon";
 import ProgressButton from "@/components/common/ProgressButton";
 import { TreeStateContext } from "@/components/common/TreeStateContext";
 import { activeTabAtom, currentReportModalOpenAtom } from "@/state/atoms";
-import { getGameStats, getMainLine } from "@/utils/chess";
+import { getGameStats } from "@/utils/chess";
 import {
   MOVE_QUALITY_COLOR,
   MOVE_QUALITY_NAME,
@@ -52,11 +52,8 @@ function ReportPanel() {
     <ScrollArea offsetScrollbars>
       <ReportModal
         tab={activeTab!}
-        initialFen={root.fen}
-        moves={getMainLine(root)}
         reportingMode={reportingMode}
         closeReportingMode={closeReportingMode}
-        setInProgress={setInProgress}
       />
       <Stack mb="lg" gap="0.4rem" mr="xs">
         <ProgressButton

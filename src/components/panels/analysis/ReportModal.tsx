@@ -1,48 +1,27 @@
 import { Button, Checkbox, Group, Modal, NumberInput, Select, Stack } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useAtom, useAtomValue } from "jotai";
-import { atomWithStorage } from "jotai/utils";
 import { memo, useContext, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useStore } from "zustand";
-import { commands, type GoMode } from "@/bindings";
 import { TreeStateContext } from "@/components/common/TreeStateContext";
-import { enginesAtom, referenceDbAtom } from "@/state/atoms";
-import type { LocalEngine } from "@/utils/engines";
-
-const reportSettingsAtom = atomWithStorage("report-settings", {
-  novelty: true,
-  reversed: true,
-  variations: true,
-  goMode: { t: "Time", c: 500 } as Exclude<GoMode, { t: "Infinite" }>,
-  engine: "",
-});
+import { enginesAtom, referenceDbAtom, reportSettingsAtom } from "@/state/atoms";
+import { generateGameReport, getLocalEngines, selectReportEngine } from "@/utils/report";
 
 function ReportModal({
   tab,
-  initialFen,
-  moves,
   reportingMode,
   closeReportingMode,
-  setInProgress,
 }: {
   tab: string;
-  initialFen: string;
-  moves: string[];
   reportingMode: boolean;
   closeReportingMode: () => void;
-  setInProgress: (value: boolean) => void;
 }) {
   const { t } = useTranslation();
 
   const referenceDb = useAtomValue(referenceDbAtom);
   const engines = useAtomValue(enginesAtom);
-  const localEngines = useMemo(
-    () => (engines ?? []).filter((e): e is LocalEngine => e.type === "local"),
-    [engines],
-  );
+  const localEngines = useMemo(() => getLocalEngines(engines), [engines]);
   const store = useContext(TreeStateContext)!;
-  const addAnalysis = useStore(store, (s) => s.addAnalysis);
 
   const [reportSettings, setReportSettings] = useAtom(reportSettingsAtom);
 
@@ -71,37 +50,17 @@ function ReportModal({
 
   function analyze() {
     setReportSettings(form.values);
-    setInProgress(true);
     closeReportingMode();
-    const engine = localEngines.find((e) => e.id === form.values.engine);
-    const engineSettings = (engine?.settings ?? []).map((s) => ({
-      ...s,
-      value: s.value?.toString() ?? "",
-    }));
+    const engine = selectReportEngine(engines, form.values.engine);
+    if (!engine) return;
 
-    commands
-      .analyzeGame(
-        `report_${tab}`,
-        engine?.path ?? "",
-        form.values.goMode,
-        {
-          annotateNovelties: form.values.novelty,
-          fen: initialFen,
-          referenceDb,
-          reversed: form.values.reversed,
-          moves,
-        },
-        engineSettings,
-      )
-      .then((analysis) => {
-        if (analysis.status === "ok") {
-          addAnalysis(analysis.data, {
-            showVariations: form.values.variations,
-            annotateOpeningBook: true,
-          });
-        }
-      })
-      .finally(() => setInProgress(false));
+    void generateGameReport({
+      id: tab,
+      store,
+      settings: form.values,
+      engine,
+      referenceDb,
+    });
   }
 
   return (

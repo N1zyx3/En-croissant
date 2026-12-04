@@ -405,6 +405,17 @@ export const reportTypeAtom = atom<"CP" | "WDL">("CP");
 
 export const scoreTypeFamily = atomFamily((_engine: string) => atom<"cp" | "wdl">("cp"));
 
+export const reportSettingsAtom = atomWithStorage("report-settings", {
+    novelty: true,
+    reversed: true,
+    variations: true,
+    goMode: { t: "Time", c: 500 } as Exclude<GoMode, { t: "Infinite" }>,
+    engine: "",
+});
+
+/** Tabs that should start generating a game report as soon as they are opened. */
+export const pendingAutoReportAtom = atom<string[]>([]);
+
 // Per tab settings
 
 export const boardEditingFamily = atomFamily((_tab: string) => atom(false));
