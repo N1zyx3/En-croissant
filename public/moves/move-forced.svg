@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Forced">
+  <circle cx="128" cy="128" r="120" fill="#8a8f98"/>
+  <circle cx="128" cy="128" r="120" fill="none" stroke="#6f747d" stroke-width="8"/>
+  <path d="M70 112h70V74l54 54-54 54v-38H70z" fill="#fff"/>
+</svg>

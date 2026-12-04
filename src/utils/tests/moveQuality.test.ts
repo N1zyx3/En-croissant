@@ -37,6 +37,14 @@ test("checkmate is always best", () => {
     expect(classify({ isCheckmate: true })).toBe("best");
 });
 
+test("the only legal move is forced", () => {
+    expect(classify({ isForced: true, previousScore: null })).toBe("forced");
+});
+
+test("checkmate outranks forced when it is the only legal move", () => {
+    expect(classify({ isForced: true, isCheckmate: true })).toBe("best");
+});
+
 test("missing a previous score yields no quality", () => {
     expect(classify({ previousScore: null })).toBeUndefined();
 });
@@ -103,7 +111,7 @@ test("a promoting sacrifice is not brilliant", () => {
     expect(classify({ isSacrifice: true, isPromotion: true })).toBe("best");
 });
 
-test("a winning position that is thrown away is a missed win", () => {
+test("a winning position that is thrown away is a miss", () => {
     expect(
         classify({
             previousScore: cp(700),
@@ -114,7 +122,7 @@ test("a winning position that is thrown away is a missed win", () => {
             ]),
             move: "Nf3",
         }),
-    ).toBe("missed-win");
+    ).toBe("miss");
 });
 
 test("a smaller winning edge that is thrown away is a miss", () => {
@@ -133,7 +141,7 @@ test("a smaller winning edge that is thrown away is a miss", () => {
 
 test.each([
     [20, "excellent"],
-    [35, "correct"],
+    [35, "good"],
     [70, "inaccuracy"],
     [150, "mistake"],
     [350, "blunder"],

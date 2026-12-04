@@ -7,34 +7,37 @@ import { getWinChance, normalizeScore } from "./score";
  * Move-quality classifier.
  *
  * The expected-points-loss boundaries follow Chess.com's Classification V2
- * table (also used by the existing 5/10/20 win-chance cutoffs in `score.ts`):
+ * table (also used by the existing 5/10/20 win-chance cutoffs in `score.ts`).
+ * The scale is listed from worst to best:
  *
  * | Quality     | Expected points lost |
  * | ----------- | -------------------- |
- * | best        | 0.00                 |
- * | excellent   | 0.00 - 0.02          |
- * | correct     | 0.02 - 0.05          |
- * | inaccuracy  | 0.05 - 0.10          |
- * | mistake     | 0.10 - 0.20          |
  * | blunder     | 0.20 - 1.00          |
+ * | miss        | position dependent   |
+ * | mistake     | 0.10 - 0.20          |
+ * | inaccuracy  | 0.05 - 0.10          |
+ * | good        | 0.02 - 0.05          |
+ * | excellent   | 0.00 - 0.02          |
+ * | best        | 0.00                 |
+ * | great       | 0.00                 |
+ * | brilliant   | 0.00                 |
  *
- * `brilliant`, `great`, `miss` and `missed-win` use rules beyond the losses:
- * - brilliant: a sound piece sacrifice that is best or nearly best;
+ * `miss`, `great` and `brilliant` use rules beyond the loss:
+ * - miss: a winning position or a tactical opportunity is thrown away;
  * - great: the engine's top move when every alternative is clearly worse;
- * - missed-win: a clearly winning position is thrown away;
- * - miss: a winning position is thrown away without it being clearly winning.
+ * - brilliant: a sound piece sacrifice that is best or nearly best.
  *
- * `book` is assigned by the caller from the opening book.
+ * Special categories outside the quality scale:
+ * - `book`: a standard opening-book move;
+ * - `forced`: the only legal move in the position.
  */
 const EXCELLENT_MAX_LOSS = 0.02;
-const CORRECT_MAX_LOSS = 0.05;
+const GOOD_MAX_LOSS = 0.05;
 const INACCURACY_MAX_LOSS = 0.1;
 const MISTAKE_MAX_LOSS = 0.2;
 
 /** Roughly +3 pawns of expected score: a practically winning position. */
 const WINNING_EXPECTED_POINTS = 0.75;
-/** Roughly +7.5 pawns or a forced mate: a clearly winning position. */
-const CLEARLY_WINNING_EXPECTED_POINTS = 0.9;
 /** The second-best move must lose at least this much to make a move critical. */
 const CRITICAL_SECOND_MOVE_LOSS = 0.1;
 /** A brilliant move may not already be completely winning before it is played. */
@@ -57,6 +60,8 @@ export interface MoveQualityInput {
     isSacrifice?: boolean;
     /** Whether the resulting position is part of the opening book. */
     isBook?: boolean;
+    /** Whether the move was the only legal move in the position. */
+    isForced?: boolean;
     /** Whether the resulting position is checkmate. */
     isCheckmate?: boolean;
     /** Whether the move is a promotion. */
@@ -102,12 +107,14 @@ export function getMoveQuality(input: MoveQualityInput): MoveQuality | undefined
         move,
         isSacrifice = false,
         isBook = false,
+        isForced = false,
         isCheckmate = false,
         isPromotion = false,
     } = input;
 
     if (isBook) return "book";
     if (isCheckmate) return "best";
+    if (isForced) return "forced";
     if (!previousScore) return undefined;
 
     const previousPoints = expectedPoints(previousScore, color);
@@ -116,14 +123,13 @@ export function getMoveQuality(input: MoveQualityInput): MoveQuality | undefined
     const topMovePlayed =
         !!move && previousMoves.length > 0 && previousMoves[0].sanMoves[0] === move;
 
-    // A winning position was thrown away. Losing a clearly winning position is
-    // a missed win; losing a smaller but still winning edge is a miss.
+    // A winning position or a clear tactical opportunity was thrown away.
     if (
         previousPoints >= WINNING_EXPECTED_POINTS &&
         currentPoints < WINNING_EXPECTED_POINTS &&
         pointLoss >= INACCURACY_MAX_LOSS
     ) {
-        return previousPoints >= CLEARLY_WINNING_EXPECTED_POINTS ? "missed-win" : "miss";
+        return "miss";
     }
 
     // Brilliant: a sound sacrifice that is best or nearly best, does not come
@@ -131,7 +137,7 @@ export function getMoveQuality(input: MoveQualityInput): MoveQuality | undefined
     if (
         isSacrifice &&
         !isPromotion &&
-        pointLoss < CORRECT_MAX_LOSS &&
+        pointLoss < GOOD_MAX_LOSS &&
         previousPoints < BRILLIANT_MAX_PREVIOUS_POINTS &&
         currentPoints >= BRILLIANT_MIN_CURRENT_POINTS
     ) {
@@ -143,7 +149,7 @@ export function getMoveQuality(input: MoveQualityInput): MoveQuality | undefined
     }
 
     if (pointLoss < EXCELLENT_MAX_LOSS) return "excellent";
-    if (pointLoss < CORRECT_MAX_LOSS) return "correct";
+    if (pointLoss < GOOD_MAX_LOSS) return "good";
     if (pointLoss < INACCURACY_MAX_LOSS) return "inaccuracy";
     if (pointLoss < MISTAKE_MAX_LOSS) return "mistake";
     return "blunder";

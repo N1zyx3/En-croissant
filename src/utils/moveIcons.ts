@@ -17,33 +17,39 @@ export type SummaryMoveQuality =
     | "great"
     | "best"
     | "excellent"
+    | "good"
     | "mistake"
     | "miss"
-    | "missed-win"
     | "blunder";
 
-export type BoardOnlyMoveQuality = "book" | "correct" | "inaccuracy";
+export type BoardOnlyMoveQuality = "book" | "forced" | "inaccuracy";
 
 export type MoveQuality = SummaryMoveQuality | BoardOnlyMoveQuality;
 
 export type MoveQualityGroup = "summary" | "board-only";
 
-/** Qualities listed in the post-game summary (and also shown on the board). */
+/**
+ * Qualities listed in the post-game summary (and also shown on the board).
+ *
+ * The order matches Chess.com's game report: strongest moves first.
+ * The full classification scale, from worst to best, is documented in
+ * `moveQuality.ts`.
+ */
 export const SUMMARY_MOVE_QUALITIES: readonly SummaryMoveQuality[] = [
     "brilliant",
     "great",
     "best",
     "excellent",
+    "good",
     "mistake",
     "miss",
-    "missed-win",
     "blunder",
 ];
 
 /** Qualities that may appear on the board but are hidden from the summary. */
 export const BOARD_ONLY_MOVE_QUALITIES: readonly BoardOnlyMoveQuality[] = [
     "book",
-    "correct",
+    "forced",
     "inaccuracy",
 ];
 
@@ -52,12 +58,12 @@ export const MOVE_QUALITY_GROUP: Record<MoveQuality, MoveQualityGroup> = {
     great: "summary",
     best: "summary",
     excellent: "summary",
+    good: "summary",
     mistake: "summary",
     miss: "summary",
-    "missed-win": "summary",
     blunder: "summary",
     book: "board-only",
-    correct: "board-only",
+    forced: "board-only",
     inaccuracy: "board-only",
 };
 
@@ -107,12 +113,12 @@ export const MOVE_QUALITY_NAME: Record<MoveQuality, string> = {
     great: "Great",
     best: "Best",
     excellent: "Excellent",
+    good: "Good",
     mistake: "Mistake",
     miss: "Miss",
-    "missed-win": "Missed win",
     blunder: "Blunder",
     book: "Book",
-    correct: "Correct",
+    forced: "Forced",
     inaccuracy: "Inaccuracy",
 };
 
@@ -122,9 +128,9 @@ export const MOVE_QUALITY_TRANSLATION_KEY: Record<SummaryMoveQuality, string> = 
     great: "Great",
     best: "Best",
     excellent: "Excellent",
+    good: "Good",
     mistake: "Mistake",
     miss: "Miss",
-    "missed-win": "MissedWin",
     blunder: "Blunder",
 };
 
@@ -133,12 +139,12 @@ export const MOVE_QUALITY_COLOR: Record<MoveQuality, string> = {
     great: "great",
     best: "lime",
     excellent: "green",
+    good: "lime",
     mistake: "orange",
     miss: "red",
-    "missed-win": "red",
     blunder: "red",
     book: "gray",
-    correct: "lime",
+    forced: "gray",
     inaccuracy: "yellow",
 };
 
@@ -147,25 +153,25 @@ export const MOVE_QUALITY_ICON: Record<MoveQuality, string> = {
     great: "/moves/move-great.png",
     best: "/moves/move-best.png",
     excellent: "/moves/move-excellent.png",
+    good: "/moves/move-good.png",
     mistake: "/moves/move-mistake.png",
     miss: "/moves/move-miss.png",
-    "missed-win": "/moves/move-missed-win.png",
     blunder: "/moves/move-blunder.png",
     book: "/moves/move-book.png",
-    correct: "/moves/move-correct.png",
+    forced: "/moves/move-forced.svg",
     inaccuracy: "/moves/move-inaccuracy.png",
 };
 
 /**
  * Map the PGN/analysis annotations that have a matching quality icon.
  *
- * `‼` is kept as an alias for `great` because the annotation detector still
- * emits it. `!` is the "good" annotation, so it uses the excellent icon.
+ * Chess.com treats `!` as a great move, while `‼` is kept as an alias for
+ * imported PGNs. `good` (the checkmark) has no standard annotation glyph.
  */
 export const ANNOTATION_MOVE_QUALITY: Partial<Record<Annotation, MoveQuality>> = {
     "!!": "brilliant",
     "‼": "great",
-    "!": "excellent",
+    "!": "great",
     "□": "best",
     "?": "mistake",
     "⊗": "miss",
@@ -180,8 +186,8 @@ export function getMoveQualityForAnnotation(annotation: Annotation): MoveQuality
 /**
  * The annotation glyph used when exporting a computed quality to PGN.
  *
- * Qualities without a standard NAG (`excellent`, `correct`, `missed-win`,
- * `book`) are left unannotated.
+ * Qualities without a standard NAG (`excellent`, `good`, `book`, `forced`)
+ * are left unannotated.
  */
 export const MOVE_QUALITY_ANNOTATION: Partial<Record<MoveQuality, Annotation>> = {
     brilliant: "!!",

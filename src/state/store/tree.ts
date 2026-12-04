@@ -789,6 +789,19 @@ function addAnalysis(
                 }
                 const curScore = analysis[i].best[0].score;
                 const color = cur.halfMoves % 2 === 1 ? "white" : "black";
+
+                let isForced = false;
+                if (parent) {
+                    const [parentPos] = positionFromFen(parent.fen);
+                    if (parentPos) {
+                        let legalMoves = 0;
+                        for (const dests of parentPos.allDests().values()) {
+                            legalMoves += dests.size();
+                        }
+                        isForced = legalMoves <= 1;
+                    }
+                }
+
                 const quality = getMoveQuality({
                     previousScore: prevScore,
                     currentScore: curScore.value,
@@ -797,6 +810,7 @@ function addAnalysis(
                     move: cur.san,
                     isSacrifice: analysis[i].is_sacrifice,
                     isBook: !!openingName,
+                    isForced,
                     isCheckmate: !!cur.san?.includes("#"),
                     isPromotion: !!cur.move && isNormal(cur.move) && !!cur.move.promotion,
                 });
@@ -811,10 +825,7 @@ function addAnalysis(
                 if (quality) {
                     if (
                         options?.showVariations &&
-                        (quality === "blunder" ||
-                            quality === "mistake" ||
-                            quality === "miss" ||
-                            quality === "missed-win") &&
+                        (quality === "blunder" || quality === "mistake" || quality === "miss") &&
                         parent &&
                         i > 0 &&
                         analysis[i - 1].best.length > 0
