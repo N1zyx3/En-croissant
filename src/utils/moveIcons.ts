@@ -160,12 +160,12 @@ export const MOVE_QUALITY_ICON: Record<MoveQuality, string> = {
  * Map the PGN/analysis annotations that have a matching quality icon.
  *
  * `‼` is kept as an alias for `great` because the annotation detector still
- * emits it; new analysis labels should use `!` for a great move.
+ * emits it. `!` is the "good" annotation, so it uses the excellent icon.
  */
 export const ANNOTATION_MOVE_QUALITY: Partial<Record<Annotation, MoveQuality>> = {
     "!!": "brilliant",
     "‼": "great",
-    "!": "great",
+    "!": "excellent",
     "□": "best",
     "?": "mistake",
     "⊗": "miss",
