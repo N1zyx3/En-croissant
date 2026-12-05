@@ -4,7 +4,7 @@ import { exists, mkdir, readTextFile, writeTextFile } from "@tauri-apps/plugin-f
 import { parseUci } from "chessops";
 import { INITIAL_FEN, makeFen } from "chessops/fen";
 import equal from "fast-deep-equal";
-import { atom, type PrimitiveAtom } from "jotai";
+import { atom, getDefaultStore, type PrimitiveAtom } from "jotai";
 import {
     atomFamily,
     atomWithDefault,
@@ -282,20 +282,31 @@ export const addRecentFileAtom = atom(null, (get, set, file: Omit<RecentFile, "l
 
 // Database
 
-export const storedReferenceDbAtom = atomWithStorage<string | null>("reference-database", null);
+export const storedReferenceDbAtom = atomWithStorage<string | null>(
+    "reference-database",
+    null,
+    undefined,
+    { getOnInit: true },
+);
+
+async function validateReferenceDb(path: string | null): Promise<string | null> {
+    if (!path) return null;
+
+    try {
+        const result = await commands.getDbInfo(path);
+        return result.status === "ok" && !result.data.needs_conversion ? path : null;
+    } catch {
+        return null;
+    }
+}
+
+/** Resolves the reference database without waiting for the UI atom to mount. */
+export async function loadReferenceDb(): Promise<string | null> {
+    return validateReferenceDb(getDefaultStore().get(storedReferenceDbAtom));
+}
 
 export const referenceDbAtom = unwrap(
-    atom(async (get) => {
-        const path = get(storedReferenceDbAtom);
-        if (!path) return null;
-
-        try {
-            const result = await commands.getDbInfo(path);
-            return result.status === "ok" && !result.data.needs_conversion ? path : null;
-        } catch {
-            return null;
-        }
-    }),
+    atom(async (get) => validateReferenceDb(get(storedReferenceDbAtom))),
     () => null,
 );
 

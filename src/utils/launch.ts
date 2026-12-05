@@ -6,7 +6,7 @@ import type { TreeStore } from "@/state/store/tree";
 import {
     analysisTabFamily,
     loadEngines,
-    referenceDbAtom,
+    loadReferenceDb,
     reportSettingsAtom,
     tabFamily,
 } from "@/state/atoms";
@@ -41,7 +41,7 @@ export async function openCommandLineFile(
 async function generateImportedGameReport(tabId: string, tabStore: TreeStore) {
     try {
         const appStore = getDefaultStore();
-        const engines = await loadEngines();
+        const [engines, referenceDb] = await Promise.all([loadEngines(), loadReferenceDb()]);
         const settings = appStore.get(reportSettingsAtom);
         const engine = selectReportEngine(engines, settings.engine);
         if (!engine) {
@@ -56,9 +56,14 @@ async function generateImportedGameReport(tabId: string, tabStore: TreeStore) {
         const result = await generateGameReport({
             id: tabId,
             store: tabStore,
-            settings,
+            // Novelty annotations require a valid reference database. Without one the
+            // backend aborts the whole report, so fall back to a report without it.
+            settings: {
+                ...settings,
+                novelty: settings.novelty && referenceDb !== null,
+            },
             engine,
-            referenceDb: appStore.get(referenceDbAtom),
+            referenceDb,
         });
         if (!result.ok) {
             notifications.show({
