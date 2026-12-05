@@ -168,15 +168,17 @@ const enginesSchema = zodArray(engineSchema).transform((engines) => {
     });
 });
 
+const enginesStorage = createAsyncZodStorage(enginesSchema, enginesFileStorage) as AsyncStorage<
+    Engine[]
+>;
+
+/** Reads the engines file without waiting for the UI atom to mount. */
+export async function loadEngines(): Promise<Engine[]> {
+    return enginesStorage.getItem("engines/engines.json", []);
+}
+
 export const enginesAtom = unwrap(
-    atomWithStorage<Engine[]>(
-        "engines/engines.json",
-        [],
-        createAsyncZodStorage(enginesSchema, enginesFileStorage) as AsyncStorage<Engine[]>,
-        // Read the engines file on first use so consumers can tell "not loaded yet"
-        // (undefined) apart from "no engines installed" ([]).
-        { getOnInit: true },
-    ),
+    atomWithStorage<Engine[]>("engines/engines.json", [], enginesStorage),
     (prev) => prev,
 );
 
@@ -416,9 +418,6 @@ export const reportSettingsAtom = atomWithStorage("report-settings", {
     engine: "",
 });
 
-/** Tabs that should start generating a game report as soon as they are opened. */
-export const pendingAutoReportAtom = atom<string[]>([]);
-
 // Per tab settings
 
 export const boardEditingFamily = atomFamily((_tab: string) => atom(false));
@@ -485,7 +484,7 @@ export const currentDbTypeAtom = tabValue(dbTypeFamily);
 const dbTabFamily = atomFamily((_tab: string) => atom("stats"));
 export const currentDbTabAtom = tabValue(dbTabFamily);
 
-const analysisTabFamily = atomFamily((_tab: string) => atom("engines"));
+export const analysisTabFamily = atomFamily((_tab: string) => atom("engines"));
 export const currentAnalysisTabAtom = tabValue(analysisTabFamily);
 
 const practiceTabFamily = atomFamily((_tab: string) => atom("train"));

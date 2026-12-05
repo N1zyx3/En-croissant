@@ -1,6 +1,5 @@
 import { Paper, Portal, Stack, Tabs } from "@mantine/core";
 import { useHotkeys } from "@mantine/hooks";
-import { notifications } from "@mantine/notifications";
 import {
   IconDatabase,
   IconFileText,
@@ -26,17 +25,12 @@ import {
   currentTabAtom,
   currentTabSelectedAtom,
   enableAllAtom,
-  enginesAtom,
   isCompactLayoutAtom,
-  pendingAutoReportAtom,
   practiceStateAtom,
-  referenceDbAtom,
-  reportSettingsAtom,
   tabsAtom,
 } from "@/state/atoms";
 import { keyMapAtom } from "@/state/keybinds";
 import { defaultPGN } from "@/utils/chess";
-import { generateGameReport, selectReportEngine } from "@/utils/report";
 import { getTabFile, saveToFile } from "@/utils/tabs";
 import DetachedEval from "../common/DetachedEval";
 import GameNotation from "../common/GameNotation";
@@ -146,65 +140,6 @@ function BoardAnalysis() {
       setPracticePath(null);
     }
   }, [practicing, setPracticePath]);
-
-  const engines = useAtomValue(enginesAtom);
-  const referenceDb = useAtomValue(referenceDbAtom);
-  const reportSettings = useAtomValue(reportSettingsAtom);
-  const [pendingAutoReport, setPendingAutoReport] = useAtom(pendingAutoReportAtom);
-  const startedAutoReports = useRef(new Set<string>());
-
-  useEffect(() => {
-    const tabId = currentTab?.value;
-    if (!tabId || !pendingAutoReport.includes(tabId)) return;
-    // Wait until the engine list has loaded before picking a report engine.
-    if (engines === undefined) return;
-    if (startedAutoReports.current.has(tabId)) return;
-
-    startedAutoReports.current.add(tabId);
-    setPendingAutoReport((pending) => pending.filter((id) => id !== tabId));
-
-    if (store.getState().root.children.length === 0) return;
-
-    const engine = selectReportEngine(engines, reportSettings.engine);
-    if (!engine) {
-      notifications.show({
-        title: t("Common.Error"),
-        message: t("Board.Analysis.EngineRequired"),
-        color: "red",
-      });
-      return;
-    }
-
-    setCurrentTabSelected("analysis");
-    setAnalysisTab("report");
-
-    void generateGameReport({
-      id: tabId,
-      store,
-      settings: reportSettings,
-      engine,
-      referenceDb,
-    }).then((result) => {
-      if (!result.ok) {
-        notifications.show({
-          title: t("Common.Error"),
-          message: result.error,
-          color: "red",
-        });
-      }
-    });
-  }, [
-    currentTab?.value,
-    engines,
-    pendingAutoReport,
-    referenceDb,
-    reportSettings,
-    setAnalysisTab,
-    setCurrentTabSelected,
-    setPendingAutoReport,
-    store,
-    t,
-  ]);
 
   useHotkeys([
     [keyMap.SAVE_FILE.keys, () => userSaveFile()],

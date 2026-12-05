@@ -102,6 +102,7 @@ export async function createTab({
     headers,
     gameOrigin,
     position,
+    onCreated,
 }: {
     tab: Omit<Tab, "value" | "gameOrigin">;
     setTabs: React.Dispatch<React.SetStateAction<Tab[]>>;
@@ -110,6 +111,8 @@ export async function createTab({
     headers?: GameHeaders;
     gameOrigin?: GameOrigin;
     position?: number[];
+    /** Runs after the initial tree is stored and before the tab is rendered. */
+    onCreated?: (id: string) => void;
 }) {
     const id = genID();
 
@@ -127,6 +130,8 @@ export async function createTab({
         }
         sessionStorage.setItem(id, JSON.stringify({ version: 0, state: tree }));
     }
+
+    onCreated?.(id);
 
     setTabs((prev) => {
         const nextTab = {

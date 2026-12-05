@@ -1,5 +1,6 @@
-import { createContext, useRef } from "react";
+import { createContext, useState } from "react";
 import { createTreeStore, type TreeStore } from "@/state/store/tree";
+import { getPreparedTabStore } from "@/utils/tabStore";
 import type { TreeState } from "@/utils/treeReducer";
 
 export const TreeStateContext = createContext<TreeStore | null>(null);
@@ -13,7 +14,13 @@ export function TreeStateProvider({
   initial?: TreeState;
   children: React.ReactNode;
 }) {
-  const store = useRef(createTreeStore(id, initial)).current;
+  const [store] = useState<TreeStore>(() => {
+    if (id) {
+      const prepared = getPreparedTabStore(id);
+      if (prepared) return prepared;
+    }
+    return createTreeStore(id, initial);
+  });
 
   return <TreeStateContext.Provider value={store}>{children}</TreeStateContext.Provider>;
 }
