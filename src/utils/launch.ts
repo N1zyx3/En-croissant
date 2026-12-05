@@ -1,7 +1,7 @@
 import { notifications } from "@mantine/notifications";
 import { error } from "@tauri-apps/plugin-log";
 import { getDefaultStore } from "jotai";
-import { pendingAutoReportAtom } from "@/state/atoms";
+import { pendingAutoReportAtom, tabFamily } from "@/state/atoms";
 import { parsePGN } from "./chess";
 import { openFile } from "./files";
 import { getGameFromUrl } from "./import";
@@ -72,8 +72,11 @@ export const handleDeepLink = async (
                 pgn,
             });
 
+            const store = getDefaultStore();
+            // Imported games open on the analysis tab instead of the default panel.
+            store.set(tabFamily(tabId), "analysis");
             // The board for the new tab will start the report once it mounts.
-            getDefaultStore().set(pendingAutoReportAtom, (pending) => [...pending, tabId]);
+            store.set(pendingAutoReportAtom, (pending) => [...pending, tabId]);
 
             await navigateToBoard();
 

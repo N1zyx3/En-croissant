@@ -173,6 +173,9 @@ export const enginesAtom = unwrap(
         "engines/engines.json",
         [],
         createAsyncZodStorage(enginesSchema, enginesFileStorage) as AsyncStorage<Engine[]>,
+        // Read the engines file on first use so consumers can tell "not loaded yet"
+        // (undefined) apart from "no engines installed" ([]).
+        { getOnInit: true },
     ),
     (prev) => prev,
 );
