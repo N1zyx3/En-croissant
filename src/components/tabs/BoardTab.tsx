@@ -74,6 +74,7 @@ export function BoardTab({
                 closeTab(tab.value);
                 e.stopPropagation();
               }}
+              onPointerDown={(e) => e.stopPropagation()}
               size="0.875rem"
             >
               <IconX />
