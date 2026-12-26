@@ -135,13 +135,15 @@ export const createTreeStore = (id?: string, initialTree?: TreeState) => {
 
                 const node = getNodeAtPath(state.root, state.position);
                 if (!node || !node.children[childIndex]?.move) return state;
-                const san = node.children[childIndex].san;
+                const child = node.children[childIndex];
+                const san = child.san;
                 if (!san) return state;
                 playSound(
                     san.includes("x"),
                     san.includes("+") || san.includes("#"),
                     san.startsWith("O-O"),
                     san.includes("#"),
+                    child.annotations.includes("!!"),
                 );
                 return {
                     ...state,
@@ -586,11 +588,13 @@ function makeMove({
     if (san === "--") return; // invalid move
     pos.play(move);
     if (sound) {
+        const existingChild = moveNode.children.find((n) => n.san === san);
         playSound(
             san.includes("x"),
             san.includes("+") || san.includes("#"),
             san.startsWith("O-O"),
             san.includes("#"),
+            existingChild?.annotations.includes("!!") ?? false,
         );
     }
     if (changeHeaders && pos.isEnd()) {

@@ -21,14 +21,27 @@ function isLinux(): boolean {
 }
 
 let lastTime = 0;
-type SoundType = "Move" | "Capture" | "Check" | "Castles" | "Checkmate";
+type SoundType = "Move" | "Capture" | "Check" | "Castles" | "Checkmate" | "Brilliant";
+
+const soundFileNames: Record<SoundType, string> = {
+    Move: "Move.mp3",
+    Capture: "Capture.mp3",
+    Check: "Check.mp3",
+    Castles: "Castles.mp3",
+    Checkmate: "Checkmate.mp3",
+    Brilliant: "Brilliant.wav",
+};
 
 export function getSoundType(
     capture: boolean,
     check: boolean,
     castles = false,
     checkmate = false,
+    brilliant = false,
 ): SoundType {
+    if (brilliant) {
+        return "Brilliant";
+    }
     if (checkmate) {
         return "Checkmate";
     }
@@ -47,6 +60,8 @@ export function getSoundType(
 export function getSoundTypes(type: SoundType, capture = false): SoundType[] {
     const fallback = capture ? "Capture" : "Move";
     switch (type) {
+        case "Brilliant":
+            return ["Brilliant", fallback];
         case "Checkmate":
             return ["Checkmate", "Check", fallback];
         case "Check":
@@ -70,7 +85,13 @@ async function getSoundServerPort(): Promise<number> {
     throw new Error("Failed to get sound server port");
 }
 
-export function playSound(capture: boolean, check: boolean, castles = false, checkmate = false) {
+export function playSound(
+    capture: boolean,
+    check: boolean,
+    castles = false,
+    checkmate = false,
+    brilliant = false,
+) {
     // only play at most 1 sound every 75ms
     const now = Date.now();
     if (now - lastTime < 75) {
@@ -82,7 +103,7 @@ export function playSound(capture: boolean, check: boolean, castles = false, che
     const collection = store.get(soundCollectionAtom);
     const volume = store.get(soundVolumeAtom);
 
-    const type = getSoundType(capture, check, castles, checkmate);
+    const type = getSoundType(capture, check, castles, checkmate, brilliant);
     const soundTypes = getSoundTypes(type, capture);
 
     const cacheKey = `${collection}/${soundTypes.join("/")}`;
@@ -112,7 +133,8 @@ export function playSound(capture: boolean, check: boolean, castles = false, che
         getSoundServerPort()
             .then((port) => {
                 const urls = soundTypes.map(
-                    (soundType) => `http://127.0.0.1:${port}/${collection}/${soundType}.mp3`,
+                    (soundType) =>
+                        `http://127.0.0.1:${port}/${collection}/${soundFileNames[soundType]}`,
                 );
                 playWithUrls(urls);
             })
@@ -131,7 +153,9 @@ export function playSound(capture: boolean, check: boolean, castles = false, che
 
             for (const soundType of soundTypes) {
                 try {
-                    const filePath = await resolveResource(`sound/${collection}/${soundType}.mp3`);
+                    const filePath = await resolveResource(
+                        `sound/${collection}/${soundFileNames[soundType]}`,
+                    );
                     urls.push(convertFileSrc(filePath));
                 } catch (error) {
                     lastError = error;
