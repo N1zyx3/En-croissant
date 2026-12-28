@@ -10,7 +10,7 @@ import { ANNOTATION_INFO, type Annotation, isBasicAnnotation } from "@/utils/ann
 import { getPGN } from "@/utils/chess";
 import { parseSanOrUci, positionFromFen } from "@/utils/chessops";
 import { isPrefix } from "@/utils/misc";
-import { playSound } from "@/utils/sound";
+import { playBrilliantSound, playSound } from "@/utils/sound";
 import {
     createNode,
     defaultTree,
@@ -135,14 +135,19 @@ export const createTreeStore = (id?: string, initialTree?: TreeState) => {
 
                 const node = getNodeAtPath(state.root, state.position);
                 if (!node || !node.children[childIndex]?.move) return state;
-                const san = node.children[childIndex].san;
+                const child = node.children[childIndex];
+                const san = child.san;
                 if (!san) return state;
-                playSound(
-                    san.includes("x"),
-                    san.includes("+") || san.includes("#"),
-                    san.startsWith("O-O"),
-                    san.includes("#"),
-                );
+                if (child.annotations.includes("!!")) {
+                    playBrilliantSound();
+                } else {
+                    playSound(
+                        san.includes("x"),
+                        san.includes("+") || san.includes("#"),
+                        san.startsWith("O-O"),
+                        san.includes("#"),
+                    );
+                }
                 return {
                     ...state,
                     position: [...state.position, childIndex],
@@ -457,6 +462,9 @@ export const createTreeStore = (id?: string, initialTree?: TreeState) => {
                             node.annotations = [...newAnnotations, payload].sort((a, b) =>
                                 ANNOTATION_INFO[a].nag > ANNOTATION_INFO[b].nag ? 1 : -1,
                             );
+                            if (payload === "!!") {
+                                playBrilliantSound();
+                            }
                         }
                     }
                 }),
@@ -584,14 +592,19 @@ function makeMove({
     if (!pos?.isLegal(move)) return;
     const san = makeSan(pos, move);
     if (san === "--") return; // invalid move
+    const brilliant = moveNode.children.some((n) => n.san === san && n.annotations.includes("!!"));
     pos.play(move);
     if (sound) {
-        playSound(
-            san.includes("x"),
-            san.includes("+") || san.includes("#"),
-            san.startsWith("O-O"),
-            san.includes("#"),
-        );
+        if (brilliant) {
+            playBrilliantSound();
+        } else {
+            playSound(
+                san.includes("x"),
+                san.includes("+") || san.includes("#"),
+                san.startsWith("O-O"),
+                san.includes("#"),
+            );
+        }
     }
     if (changeHeaders && pos.isEnd()) {
         if (pos.isCheckmate()) {

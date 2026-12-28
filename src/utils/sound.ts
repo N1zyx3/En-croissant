@@ -149,3 +149,52 @@ export function playSound(capture: boolean, check: boolean, castles = false, che
         void resolveSoundUrls();
     }
 }
+
+const BRILLIANT_SOUND_PATH = "Brilliant.wav";
+
+export function playBrilliantSound() {
+    // only play at most 1 sound every 75ms
+    const now = Date.now();
+    if (now - lastTime < 75) {
+        return;
+    }
+    lastTime = now;
+
+    const volume = getDefaultStore().get(soundVolumeAtom);
+
+    const playWithUrl = (url: string) => {
+        const player = audioPool[poolIndex];
+        poolIndex = (poolIndex + 1) % POOL_SIZE;
+
+        player.src = url;
+        player.volume = volume;
+        player.play().catch((error) => {
+            console.error("Audio playback error:", error);
+        });
+    };
+
+    if (isLinux()) {
+        getSoundServerPort()
+            .then((port) => {
+                playWithUrl(`http://127.0.0.1:${port}/${BRILLIANT_SOUND_PATH}`);
+            })
+            .catch((error) => {
+                console.error("Failed to load sound server:", error);
+            });
+    } else {
+        if (soundUrlCache.has(BRILLIANT_SOUND_PATH)) {
+            playWithUrl(soundUrlCache.get(BRILLIANT_SOUND_PATH)![0]);
+            return;
+        }
+
+        resolveResource(`sound/${BRILLIANT_SOUND_PATH}`)
+            .then((filePath) => {
+                const assetUrl = convertFileSrc(filePath);
+                soundUrlCache.set(BRILLIANT_SOUND_PATH, [assetUrl]);
+                playWithUrl(assetUrl);
+            })
+            .catch((error) => {
+                console.error("Failed to resolve sound resources:", error);
+            });
+    }
+}
