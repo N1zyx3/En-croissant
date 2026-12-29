@@ -13,6 +13,7 @@ import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { is3dAtom, pieceSetAtom } from "@/state/atoms";
 import PieceComponent from "../common/Piece";
+import { customPieceSets2d } from "./customPieceSets";
 
 type Item = {
   label: string;
@@ -51,6 +52,7 @@ const pieceSets2d: Item[] = [
   { label: "Spatial", value: "spatial" },
   { label: "Staunty", value: "staunty" },
   { label: "Tatiana", value: "tatiana" },
+  ...customPieceSets2d,
 ];
 
 const pieceSets3d = [
