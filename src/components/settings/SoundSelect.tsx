@@ -3,6 +3,7 @@ import { useAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 import { soundCollectionAtom } from "@/state/atoms";
 import { playSound } from "@/utils/sound";
+import { customSoundCollections } from "./customSoundCollections";
 
 type Item = {
   label: string;
@@ -18,6 +19,7 @@ const soundCollections: Item[] = [
   { label: "SFX", value: "sfx" },
   { label: "Standard", value: "standard" },
   { label: "WoodLand", value: "woodland" },
+  ...customSoundCollections,
 ];
 
 function SelectOption({ label }: { label: string }) {
