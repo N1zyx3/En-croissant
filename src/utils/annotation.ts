@@ -91,9 +91,9 @@ export const ANNOTATION_INFO: Record<Annotation, AnnotationInfo> = {
     },
     "!": {
         group: "basic",
-        name: "Good",
-        translationKey: "Good",
-        color: "teal",
+        name: "Great",
+        translationKey: "Great",
+        color: "great",
         nag: 1,
     },
     "!?": {

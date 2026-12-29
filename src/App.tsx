@@ -262,6 +262,18 @@ export default function App() {
     defaultRadius: "sm",
     primaryColor,
     colors: {
+      great: [
+        "#749bbf",
+        "#749bbf",
+        "#749bbf",
+        "#749bbf",
+        "#749bbf",
+        "#749bbf",
+        "#749bbf",
+        "#749bbf",
+        "#749bbf",
+        "#749bbf",
+      ],
       dark: [
         "#C1C2C5",
         "#A6A7AB",

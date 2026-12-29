@@ -3,7 +3,7 @@ import type { Annotation } from "@/utils/annotation";
 
 export const MOVE_CLASSIFICATION_ICONS: Partial<Record<Annotation, string>> = {
   "!!": "/moves/move-brilliant.png",
-  "!": "/moves/move-correct.png",
+  "!": "/moves/move-great.png",
   "!?": "/moves/move-tricky.png",
   "?!": "/moves/move-inaccuracy.png",
   "?": "/moves/move-mistake.png",
