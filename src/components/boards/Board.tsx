@@ -48,7 +48,7 @@ import {
 } from "@/state/atoms";
 import { keyMapAtom } from "@/state/keybinds";
 import classes from "@/styles/Chessboard.module.css";
-import { ANNOTATION_INFO, isBasicAnnotation } from "@/utils/annotation";
+import { ANNOTATION_INFO, BOOK, isBasicAnnotation } from "@/utils/annotation";
 import { getMoveDestination, getVariationLine } from "@/utils/chess";
 import { chessopsError, forceEnPassant, positionFromFen } from "@/utils/chessops";
 import { getTabFile, getTabGameNumber } from "@/utils/tabs";
@@ -352,6 +352,8 @@ function Board({
   const [snapArrows] = useAtom(snapArrowsAtom);
   const showComments = useAtomValue(currentShowCommentsAtom);
   const visualAnnotation = showComments ? currentNode.annotations[0] : "";
+  const showBook =
+    showComments && Boolean(currentNode.book) && currentNode.annotations.length === 0;
 
   const setBoardFen = useCallback(
     (fen: string) => {
@@ -431,7 +433,7 @@ function Board({
             gap="sm"
           >
             {showComments &&
-              currentNode.annotations.length > 0 &&
+              (showBook || currentNode.annotations.length > 0) &&
               currentNode.move &&
               square !== undefined && (
                 <Box pl="2.5rem" w="100%" h="100%" pos="absolute">
@@ -439,7 +441,7 @@ function Board({
                     <AnnotationHint
                       orientation={orientation}
                       square={square}
-                      annotation={currentNode.annotations[0]}
+                      annotation={showBook ? BOOK : (currentNode.annotations[0] ?? "")}
                     />
                   </Box>
                 </Box>

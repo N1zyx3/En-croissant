@@ -32,12 +32,21 @@ export function applyAnalysis(state: TreeState, analysis: Analysis, options?: Re
         if (options?.mainlineFens && options.mainlineFens[ply] !== node.fen) break;
         const result = analysis[ply];
         const alreadyGraded = options?.streamed && hasGradingContext(options.streamed, ply);
-        if (ply >= start && result?.best.length && (!alreadyGraded || result.novelty)) {
+        if (
+            ply >= start &&
+            result?.best.length &&
+            (!alreadyGraded || result.novelty || result.book)
+        ) {
             const [position] = positionFromFen(node.fen);
             if (!position || position.isEnd()) break;
             state.dirty = true;
             node.score = result.best[0].score;
 
+            if (result.book) {
+                node.book = true;
+            } else {
+                delete node.book;
+            }
             if (!alreadyGraded && hasGradingContext(analysis, ply)) {
                 gradeMove(state.report, node, parent, analysis, ply, options?.showVariations);
             }
@@ -80,6 +89,7 @@ function gradeMove(
         node.annotations = node.annotations.filter((a) => a !== node.generatedGrade);
         delete node.generatedGrade;
     }
+    if (result.book) return;
     if (!grade) return;
     if (!report.manualGrades?.[ply] && !node.annotations.some(isBasicAnnotation)) {
         node.annotations.push(grade);

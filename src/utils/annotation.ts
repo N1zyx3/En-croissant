@@ -37,6 +37,11 @@ export type Annotation =
     | "⨀"
     | "⊗";
 
+/** Pseudo-classification for opening book moves, never stored in PGN annotations. */
+export const BOOK = "BOOK" as const;
+
+export type MoveClassification = Annotation | typeof BOOK;
+
 export const NAG_INFO = new Map<string, Annotation>([
     ["$1", "!"],
     ["$2", "?"],

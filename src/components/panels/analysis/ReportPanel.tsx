@@ -25,7 +25,7 @@ import { activeTabAtom, currentReportModalOpenAtom } from "@/state/atoms";
 import MoveClassificationIcon, {
   hasMoveClassificationIcon,
 } from "@/components/common/MoveClassificationIcon";
-import { ANNOTATION_INFO, isBasicAnnotation } from "@/utils/annotation";
+import { ANNOTATION_INFO, BOOK, isBasicAnnotation } from "@/utils/annotation";
 import { getGameStats } from "@/utils/chess";
 
 import ReportModal from "./ReportModal";
@@ -53,7 +53,9 @@ function ReportPanel() {
       : t("Board.Analysis.GenerateReport");
   const hasAnnotations =
     Object.values(stats.whiteAnnotations).some(Boolean) ||
-    Object.values(stats.blackAnnotations).some(Boolean);
+    Object.values(stats.blackAnnotations).some(Boolean) ||
+    stats.whiteBook > 0 ||
+    stats.blackBook > 0;
 
   const handleCancel = useCallback(() => {
     if (activeTab) cancelReport(activeTab);
@@ -136,7 +138,7 @@ type Stats = ReturnType<typeof getGameStats>;
 type Side = "white" | "black";
 
 const GameStats = memo(
-  function GameStats({ whiteAnnotations, blackAnnotations }: Stats) {
+  function GameStats({ whiteAnnotations, blackAnnotations, whiteBook, blackBook }: Stats) {
     const { t } = useTranslation();
     const store = useContext(TreeStateContext)!;
     const goToAnnotation = useStore(store, (s) => s.goToAnnotation);
@@ -224,6 +226,49 @@ const GameStats = memo(
                   </Table.Tr>
                 );
               })}
+            <Table.Tr>
+              <Table.Th scope="row">
+                <Group gap="xs" wrap="nowrap">
+                  <Box w={32} style={{ display: "flex", justifyContent: "center", flexShrink: 0 }}>
+                    <MoveClassificationIcon annotation={BOOK} size={24} />
+                  </Box>
+                  <Text
+                    size="sm"
+                    c={whiteBook + blackBook > 0 ? undefined : "dimmed"}
+                    style={{ overflowWrap: "anywhere" }}
+                  >
+                    {t("Annotate.Book")}
+                  </Text>
+                </Group>
+              </Table.Th>
+              {(["white", "black"] as const).map((side) => {
+                const count = side === "white" ? whiteBook : blackBook;
+                const player = side === "white" ? t("Common.WHITE") : t("Common.BLACK");
+                const label = t("Annotate.Book");
+                return (
+                  <Table.Td key={side} ta="center">
+                    {count ? (
+                      <Button
+                        size="xs"
+                        variant="light"
+                        color="gray"
+                        fullWidth
+                        px={0}
+                        c="var(--mantine-color-text)"
+                        aria-label={`${player}, ${label}, ${count}`}
+                        onClick={() => goToAnnotation(BOOK, side)}
+                      >
+                        {count}
+                      </Button>
+                    ) : (
+                      <Text size="sm" c="dimmed" lh="1.875rem">
+                        0
+                      </Text>
+                    )}
+                  </Table.Td>
+                );
+              })}
+            </Table.Tr>
           </Table.Tbody>
         </Table>
       </Paper>

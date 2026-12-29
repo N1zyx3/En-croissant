@@ -6,7 +6,13 @@ import { type Draft, produce } from "immer";
 import { createStore, type StateCreator } from "zustand";
 import { persist } from "zustand/middleware";
 import type { MoveAnalysis, Outcome, Score } from "@/bindings";
-import { ANNOTATION_INFO, type Annotation, isBasicAnnotation } from "@/utils/annotation";
+import {
+    ANNOTATION_INFO,
+    BOOK,
+    type Annotation,
+    isBasicAnnotation,
+    type MoveClassification,
+} from "@/utils/annotation";
 import { getPGN } from "@/utils/chess";
 import { parseSanOrUci, positionFromFen } from "@/utils/chessops";
 import { isPrefix } from "@/utils/misc";
@@ -40,7 +46,7 @@ export interface TreeStoreState extends TreeState {
     nextBranching: () => void;
     previousBranching: () => void;
 
-    goToAnnotation: (annotation: Annotation, color: "white" | "black") => void;
+    goToAnnotation: (annotation: MoveClassification, color: "white" | "black") => void;
 
     makeMove: (args: {
         payload: string | Move;
@@ -182,7 +188,9 @@ export const createTreeStore = (id?: string, initialTree?: TreeState) => {
 
                         if (
                             p.length > 0 &&
-                            node.annotations.includes(annotation) &&
+                            (annotation === BOOK
+                                ? Boolean(node.book)
+                                : node.annotations.includes(annotation)) &&
                             node.halfMoves % 2 === colorN
                         ) {
                             break;

@@ -515,6 +515,7 @@ test("should handle addAnalysis", () => {
             ],
             novelty: false,
             is_sacrifice: false,
+            book: false,
         },
         {
             best: [
@@ -536,6 +537,7 @@ test("should handle addAnalysis", () => {
             ],
             novelty: false,
             is_sacrifice: false,
+            book: false,
         },
     ]);
 
@@ -566,6 +568,47 @@ test("should handle addAnalysis", () => {
             },
         },
     });
+});
+
+test("should classify book moves separately from grades", () => {
+    store.setState({ ...treeE4D5(), position: [0] });
+    store.getState().addAnalysis([
+        {
+            best: [
+                {
+                    depth: 1,
+                    multipv: 1,
+                    nodes: 1,
+                    score: { value: { type: "cp", value: 10 }, wdl: null },
+                    nps: 1000,
+                    sanMoves: ["e4"],
+                    uciMoves: ["e2e4"],
+                },
+            ],
+            novelty: false,
+            is_sacrifice: false,
+            book: false,
+        },
+        {
+            best: [
+                {
+                    depth: 1,
+                    multipv: 1,
+                    nodes: 1,
+                    score: { value: { type: "cp", value: 20 }, wdl: null },
+                    nps: 1000,
+                    sanMoves: ["d5"],
+                    uciMoves: ["d7d5"],
+                },
+            ],
+            novelty: false,
+            is_sacrifice: false,
+            book: true,
+        },
+    ]);
+
+    expect(store.getState().root.children[0].book).toBe(true);
+    expect(store.getState().root.children[0].annotations).toEqual([]);
 });
 
 test("should handle promoteVariation", () => {

@@ -1,6 +1,10 @@
+use std::collections::HashSet;
+
 use log::info;
 use serde::{Deserialize, Serialize};
-use shakmaty::{fen::Fen, san::San, Chess, EnPassantMode, Position, Setup};
+use shakmaty::{
+    fen::Fen, san::San, uci::UciMove, CastlingMode, Chess, EnPassantMode, Position, Setup,
+};
 
 use lazy_static::lazy_static;
 use specta::Type;
@@ -168,6 +172,38 @@ lazy_static! {
     };
 }
 
+fn position_key(position: &Chess) -> String {
+    let fen = Fen::from_position(position, EnPassantMode::Legal).to_string();
+    fen.split_whitespace().take(4).collect::<Vec<_>>().join(" ")
+}
+
+lazy_static! {
+    /// Every `(position, uci move)` pair that appears in the built-in opening book.
+    static ref BOOK_MOVES: HashSet<(String, String)> = {
+        let mut moves = HashSet::new();
+        for opening in OPENINGS.iter() {
+            let Some(pgn) = &opening.pgn else {
+                continue;
+            };
+            let mut pos = Chess::default();
+            for token in pgn.split_whitespace() {
+                if let Ok(san) = token.parse::<San>() {
+                    let mv = san.to_move(&pos).expect("legal move");
+                    let uci = UciMove::from_move(mv.clone(), CastlingMode::Standard).to_string();
+                    moves.insert((position_key(&pos), uci));
+                    pos.play_unchecked(mv);
+                }
+            }
+        }
+        moves
+    };
+}
+
+/// Whether `uci` is a known opening book move from the given position.
+pub fn is_book_move(position: &Chess, uci: &str) -> bool {
+    BOOK_MOVES.contains(&(position_key(position), uci.to_string()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -178,5 +214,16 @@ mod tests {
             get_opening_from_fen("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPPKPPP/RNBQ1BNR b kq - 1 2")
                 .unwrap();
         assert_eq!(opening, "Bongcloud Attack");
+    }
+
+    #[test]
+    fn test_book_moves() {
+        let mut pos = Chess::default();
+        for san in ["e4", "e5", "Nf3", "Nc6"] {
+            let mv = san.parse::<San>().unwrap().to_move(&pos).unwrap();
+            let uci = UciMove::from_move(mv.clone(), CastlingMode::Standard).to_string();
+            assert!(is_book_move(&pos, &uci), "{san} should be a book move");
+            pos.play_unchecked(mv);
+        }
     }
 }

@@ -4,7 +4,12 @@ import type { ReactNode } from "react";
 import MoveClassificationIcon, {
   hasMoveClassificationIcon,
 } from "@/components/common/MoveClassificationIcon";
-import { ANNOTATION_INFO, type Annotation } from "@/utils/annotation";
+import {
+  ANNOTATION_INFO,
+  BOOK,
+  type Annotation,
+  type MoveClassification,
+} from "@/utils/annotation";
 import { squareToCoordinates } from "@/utils/chessops";
 
 export default function AnnotationHint({
@@ -13,11 +18,12 @@ export default function AnnotationHint({
   orientation,
 }: {
   square: Square;
-  annotation: Annotation;
+  annotation: MoveClassification;
   orientation: Color;
 }) {
   const { file, rank } = squareToCoordinates(square, orientation);
-  const color = ANNOTATION_INFO[annotation]?.color || "gray";
+  const color = annotation === BOOK ? "gray" : ANNOTATION_INFO[annotation]?.color || "gray";
+  const hasIcon = hasMoveClassificationIcon(annotation);
 
   return (
     <Box
@@ -30,7 +36,7 @@ export default function AnnotationHint({
       }}
     >
       <Box pl="90%">
-        {hasMoveClassificationIcon(annotation) ? (
+        {hasIcon ? (
           <Box
             style={{
               transform: "translateY(-40%) translateX(-50%)",
@@ -66,7 +72,7 @@ export default function AnnotationHint({
                   <feDropShadow dx="0" dy="1" floodOpacity="0.3" stdDeviation="0" />
                 </filter>
               </defs>
-              <g>{glyphToSvg[annotation]}</g>
+              <g>{annotation === BOOK ? null : glyphToSvg[annotation]}</g>
             </svg>
           </Box>
         )}

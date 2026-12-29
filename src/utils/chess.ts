@@ -41,6 +41,7 @@ export interface MoveAnalysis {
     best: BestMoves[];
     novelty: boolean;
     is_sacrifice: boolean;
+    book: boolean;
 }
 
 // copied from chessops
@@ -613,6 +614,8 @@ export function getGameStats(root: TreeNode) {
 
     let totalMoves = 0;
     let evaluatedMoves = 0;
+    let whiteBook = 0;
+    let blackBook = 0;
     const initial = root.score ?? (root.fen === INITIAL_FEN ? INITIAL_SCORE : null);
     let prevScore = initial && resolveMateScore(initial.value, root.fen);
     const cplosses: ColorMap<number[]> = {
@@ -633,6 +636,13 @@ export function getGameStats(root: TreeNode) {
                 } else {
                     blackAnnotations[annotation]++;
                 }
+            }
+        }
+        if (node.book) {
+            if (node.halfMoves % 2 === 1) {
+                whiteBook++;
+            } else {
+                blackBook++;
             }
         }
         const color = node.halfMoves % 2 === 1 ? "white" : "black";
@@ -659,6 +669,8 @@ export function getGameStats(root: TreeNode) {
         blackAccuracy,
         whiteAnnotations,
         blackAnnotations,
+        whiteBook,
+        blackBook,
     };
 }
 

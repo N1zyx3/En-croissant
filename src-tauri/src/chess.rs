@@ -24,6 +24,7 @@ use crate::{
         parse_fen_and_apply_moves, BaseEngine, EngineLog, EngineOption, EngineReader, GoMode,
     },
     error::Error,
+    opening::is_book_move,
     progress::update_progress,
     AppState,
 };
@@ -457,6 +458,7 @@ pub struct MoveAnalysis {
     best: Vec<BestMoves>,
     novelty: bool,
     is_sacrifice: bool,
+    book: bool,
 }
 
 #[derive(Deserialize, Debug, Default, Type)]
@@ -521,17 +523,20 @@ async fn run_analysis(
     let castling_mode = CastlingMode::detect(&setup);
 
     let mut chess: Chess = setup.position(castling_mode)?;
-    let mut fens: Vec<(Fen, Vec<String>, bool)> = vec![(fen, vec![], false)];
+    let mut fens: Vec<(Fen, Vec<String>, bool, bool)> = vec![(fen, vec![], false, false)];
 
+    let mut in_book = true;
     options
         .moves
         .iter()
         .enumerate()
         .try_for_each(|(i, m)| -> Result<(), Error> {
             let uci = UciMove::from_ascii(m.as_bytes())?;
-            let m = uci.to_move(&chess)?;
+            let mv = uci.to_move(&chess)?;
             let previous_pos = chess.clone();
-            chess.play_unchecked(m);
+            chess.play_unchecked(mv);
+            let is_book = in_book && is_book_move(&previous_pos, m.as_str());
+            in_book = is_book;
             let current_pos = chess.clone();
             if !chess.is_game_over() {
                 let prev_eval = naive_eval(&previous_pos);
@@ -540,6 +545,7 @@ async fn run_analysis(
                     Fen::from_position(&current_pos, EnPassantMode::Legal),
                     options.moves.clone().into_iter().take(i + 1).collect(),
                     prev_eval > cur_eval + 100,
+                    is_book,
                 ));
             }
             Ok(())
@@ -551,7 +557,7 @@ async fn run_analysis(
 
     let mut novelty_found = false;
 
-    for (i, (_, moves, is_sacrifice)) in fens.iter().enumerate() {
+    for (i, (_, moves, is_sacrifice, is_book)) in fens.iter().enumerate() {
         update_progress(
             &state.progress_state,
             &app,
@@ -614,6 +620,7 @@ async fn run_analysis(
             }
         }
         current_analysis.is_sacrifice = *is_sacrifice;
+        current_analysis.book = *is_book;
         on_position.send((moves.len() as u32, current_analysis.clone()))?;
         analysis.push(current_analysis);
     }

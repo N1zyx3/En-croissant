@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
-import type { Annotation } from "@/utils/annotation";
+import { BOOK, type MoveClassification } from "@/utils/annotation";
 
-export const MOVE_CLASSIFICATION_ICONS: Partial<Record<Annotation, string>> = {
+export const MOVE_CLASSIFICATION_ICONS: Partial<Record<MoveClassification, string>> = {
   "!!": "/moves/move-brilliant.png",
   "!": "/moves/move-great.png",
   "!?": "/moves/move-tricky.png",
@@ -11,10 +11,10 @@ export const MOVE_CLASSIFICATION_ICONS: Partial<Record<Annotation, string>> = {
   "⊗": "/moves/move-miss.png",
   "□": "/moves/move-forced.svg",
   "=": "/moves/move-equal.png",
-  N: "/moves/move-book.png",
+  [BOOK]: "/moves/move-book.png",
 };
 
-export function hasMoveClassificationIcon(annotation: Annotation): boolean {
+export function hasMoveClassificationIcon(annotation: MoveClassification): boolean {
   return annotation in MOVE_CLASSIFICATION_ICONS;
 }
 
@@ -23,7 +23,7 @@ export default function MoveClassificationIcon({
   size = "100%",
   style,
 }: {
-  annotation: Annotation;
+  annotation: MoveClassification;
   size?: number | string;
   style?: CSSProperties;
 }) {
@@ -33,7 +33,7 @@ export default function MoveClassificationIcon({
   return (
     <img
       src={src}
-      alt={annotation}
+      alt={annotation === BOOK ? "Book" : annotation}
       draggable={false}
       style={{
         display: "block",
