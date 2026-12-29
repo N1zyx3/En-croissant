@@ -1,5 +1,6 @@
 import {
   Badge,
+  Box,
   Button,
   Group,
   Paper,
@@ -21,6 +22,9 @@ import EvalChart from "@/components/common/EvalChart";
 import ProgressButton from "@/components/common/ProgressButton";
 import { TreeStateContext } from "@/components/common/TreeStateContext";
 import { activeTabAtom, currentReportModalOpenAtom } from "@/state/atoms";
+import MoveClassificationIcon, {
+  hasMoveClassificationIcon,
+} from "@/components/common/MoveClassificationIcon";
 import { ANNOTATION_INFO, isBasicAnnotation } from "@/utils/annotation";
 import { getGameStats } from "@/utils/chess";
 
@@ -162,15 +166,24 @@ const GameStats = memo(
                   <Table.Tr key={annotation}>
                     <Table.Th scope="row">
                       <Group gap="xs" wrap="nowrap">
-                        <Badge
-                          variant="light"
-                          color={active ? color : "gray"}
-                          w={32}
-                          px={0}
-                          style={{ flexShrink: 0 }}
-                        >
-                          {annotation}
-                        </Badge>
+                        {hasMoveClassificationIcon(annotation) ? (
+                          <Box
+                            w={32}
+                            style={{ display: "flex", justifyContent: "center", flexShrink: 0 }}
+                          >
+                            <MoveClassificationIcon annotation={annotation} size={24} />
+                          </Box>
+                        ) : (
+                          <Badge
+                            variant="light"
+                            color={active ? color : "gray"}
+                            w={32}
+                            px={0}
+                            style={{ flexShrink: 0 }}
+                          >
+                            {annotation}
+                          </Badge>
+                        )}
                         <Text
                           size="sm"
                           c={active ? undefined : "dimmed"}

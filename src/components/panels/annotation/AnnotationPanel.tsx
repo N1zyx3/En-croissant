@@ -15,6 +15,9 @@ import { memo, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { TreeStateContext } from "@/components/common/TreeStateContext";
+import MoveClassificationIcon, {
+  hasMoveClassificationIcon,
+} from "@/components/common/MoveClassificationIcon";
 import { ANNOTATION_INFO, type Annotation, isBasicAnnotation } from "@/utils/annotation";
 import { getNodeAtPath } from "@/utils/treeReducer";
 import AnnotationEditor from "./AnnotationEditor";
@@ -40,7 +43,11 @@ const SymbolButton = memo(function SymbolButton({
         variant={isActive ? "filled" : "default"}
         color={isBasicAnnotation(annotation) ? color : theme.primaryColor}
       >
-        <Text>{annotation}</Text>
+        {hasMoveClassificationIcon(annotation) ? (
+          <MoveClassificationIcon annotation={annotation} size={24} />
+        ) : (
+          <Text>{annotation}</Text>
+        )}
       </ActionIcon>
     </Tooltip>
   );

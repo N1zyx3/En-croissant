@@ -1,6 +1,9 @@
 import { Box } from "@mantine/core";
 import type { Color, Square } from "chessops";
 import type { ReactNode } from "react";
+import MoveClassificationIcon, {
+  hasMoveClassificationIcon,
+} from "@/components/common/MoveClassificationIcon";
 import { ANNOTATION_INFO, type Annotation } from "@/utils/annotation";
 import { squareToCoordinates } from "@/utils/chessops";
 
@@ -27,7 +30,21 @@ export default function AnnotationHint({
       }}
     >
       <Box pl="90%">
-        {
+        {hasMoveClassificationIcon(annotation) ? (
+          <Box
+            style={{
+              transform: "translateY(-40%) translateX(-50%)",
+              zIndex: 100,
+              filter: "drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3))",
+              overflow: "initial",
+            }}
+            w="45%"
+            h="45%"
+            pos="absolute"
+          >
+            <MoveClassificationIcon annotation={annotation} />
+          </Box>
+        ) : (
           <Box
             style={{
               transform: "translateY(-40%) translateX(-50%)",
@@ -52,7 +69,7 @@ export default function AnnotationHint({
               <g>{glyphToSvg[annotation]}</g>
             </svg>
           </Box>
-        }
+        )}
       </Box>
     </Box>
   );
