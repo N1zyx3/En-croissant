@@ -64,7 +64,17 @@ jobs:
         run: ./scripts/prepare-windows-runtime.ps1
 
       - name: Build Windows installer
-        run: pnpm tauri build --bundles nsis --config src-tauri/target/windows-runtime.json --config '{"bundle":{"createUpdaterArtifacts":false}}'
+        shell: pwsh
+        run: |
+          $config = Get-Content src-tauri/target/windows-runtime.json -Raw | ConvertFrom-Json
+          $config.bundle | Add-Member -NotePropertyName createUpdaterArtifacts -NotePropertyValue $false -Force
+          $configPath = "src-tauri/target/windows-runtime-manual.json"
+          [System.IO.File]::WriteAllText(
+            (Join-Path $PWD $configPath),
+            ($config | ConvertTo-Json -Depth 10),
+            [System.Text.UTF8Encoding]::new($false)
+          )
+          pnpm tauri build --bundles nsis --config $configPath
         env:
           AIX_EXTENSION_TARGET: windows_amd64
           AIX_EXTENSION_FORCE_DOWNLOAD: "1"
