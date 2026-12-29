@@ -100,7 +100,7 @@ export const ANNOTATION_INFO: Record<Annotation, AnnotationInfo> = {
         group: "basic",
         name: "Interesting",
         translationKey: "Interesting",
-        color: "lime",
+        color: "interesting",
         nag: 5,
     },
     "?!": {

@@ -274,6 +274,18 @@ export default function App() {
         "#749bbf",
         "#749bbf",
       ],
+      interesting: [
+        "#7a66f4",
+        "#7a66f4",
+        "#7a66f4",
+        "#7a66f4",
+        "#7a66f4",
+        "#7a66f4",
+        "#7a66f4",
+        "#7a66f4",
+        "#7a66f4",
+        "#7a66f4",
+      ],
       dark: [
         "#C1C2C5",
         "#A6A7AB",
